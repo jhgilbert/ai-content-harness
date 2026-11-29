@@ -10,3 +10,11 @@ As a workspace admin, I want to export every member with their role, so that I c
 ### Open questions
 
 - Should deactivated members be included?
+
+### AI context
+
+```
+- The members page is in `src/pages/members/MembersPage.tsx`. The Export button would go next to the Invite button.
+- `GET /api/members` already returns each member's role, but it pages at 100 members, so the export must fetch every page.
+- The billing page already has a CSV export, in `src/lib/csv.ts`. Reuse it.
+```

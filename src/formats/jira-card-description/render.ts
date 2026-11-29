@@ -22,6 +22,7 @@ export function render(data: JiraCardDescription, m: ContentBuilder<"markdown">)
         m.heading(3, "Open questions"),
         m.bulletList(data.openQuestions.map(m.inlineMarkdown)),
       ],
+      data.aiContext !== undefined && [m.heading(3, "AI context"), m.fence("", data.aiContext)],
     ),
   );
 }

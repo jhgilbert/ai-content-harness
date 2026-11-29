@@ -9,7 +9,7 @@ export const jiraCardDescription = defineFormat({
   name: "jira-card-description",
   version: 2,
   description:
-    "The description field of a Jira story card: a summary, a user story, acceptance criteria, and open questions.",
+    "The description field of a Jira story card: a summary, a user story, acceptance criteria, open questions, and context for the next AI agent.",
   outputType: "markdown",
   schema: JiraCardDescriptionSchema,
   example,

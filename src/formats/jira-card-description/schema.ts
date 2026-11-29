@@ -67,6 +67,14 @@ export const JiraCardDescriptionSchema = z
       .describe(
         "Unresolved questions for the team. Inline Markdown code and links are allowed. Omit if there are none.",
       ),
+    // Not prose: it's for the next AI agent, so no length limit or style applies.
+    aiContext: z
+      .string()
+      .min(1, "aiContext must not be empty. Omit it instead.")
+      .optional()
+      .describe(
+        "Context for the next AI agent that works on this card: anything helpful you found while investigating the issue and writing this description, like relevant files, APIs, existing code to reuse, or approaches you ruled out. Any length and format. Rendered verbatim in a code block. Omit if there is nothing to add.",
+      ),
   })
   .strict();
 

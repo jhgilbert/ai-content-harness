@@ -226,6 +226,31 @@ describe("jira-card-description", () => {
     expect(output).toContain("- Should we follow [the Datadog docs](https://docs.datadoghq.com)?");
   });
 
+  it("renders any AI context verbatim, without applying styles or a length limit", () => {
+    const aiContext = [
+      "## Utilize https://docs.datadoghq.com prior to starting",
+      "```ts",
+      "export const x = 1;",
+      "```",
+      "word ".repeat(2000),
+    ].join("\n");
+    const output = jiraCardDescription.jsonToString({ ...example, aiContext });
+    expect(output).toContain(`### AI context\n\n\`\`\`\`\n${aiContext}\n\`\`\`\`\n`);
+  });
+
+  it("omits the AI context section when there is none", () => {
+    const { aiContext: _omitted, ...rest } = example;
+    expect(jiraCardDescription.jsonToString(rest)).not.toContain("AI context");
+  });
+
+  it("rejects empty AI context", () => {
+    const result = jiraCardDescription.validateJson({ ...example, aiContext: "" });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [{ path: "aiContext", message: "aiContext must not be empty. Omit it instead." }],
+    });
+  });
+
   it("rejects formatting other than code and links", () => {
     const result = jiraCardDescription.validateJson({ ...example, openQuestions: ["Should this be **bold**?"] });
     expect(result).toMatchObject({
