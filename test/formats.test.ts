@@ -3,11 +3,13 @@ import type { OutputType } from "../src/define-format.ts";
 import {
   formats,
   getFormat,
+  haiku,
   jiraCardDescription,
   jsPackageMigrationGuide,
   linkedInPost,
   presidentDescription,
 } from "../src/formats/index.ts";
+import { example as haikuExample } from "../src/formats/haiku/example.ts";
 import { example } from "../src/formats/jira-card-description/example.ts";
 import { example as migrationExample } from "../src/formats/js-package-migration-guide/example.ts";
 import { example as linkedInExample } from "../src/formats/linked-in-post/example.ts";
@@ -45,6 +47,96 @@ describe("registered formats", () => {
 
   it("getFormat lists available formats for an unknown name", () => {
     expect(() => getFormat("nope")).toThrow(/jira-card-description/);
+  });
+});
+
+describe("haiku", () => {
+  const validate = (fields: object) => haiku.validateJson({ ...haikuExample, ...fields });
+
+  it("shows the syllables it counted for each word when a line is the wrong length", () => {
+    expect(validate({ secondLine: ["the", "fire", "burns", "low", "tonight"] })).toMatchObject({
+      success: false,
+      issues: [
+        {
+          path: "secondLine",
+          message:
+            "secondLine has 6 syllables, but needs 7. Counted as: the (1) fire (1) burns (1) low (1) tonight (2). Change words until the counts add up to 7.",
+        },
+      ],
+    });
+  });
+
+  it.each([
+    [["FBI"], 3],
+    [["W"], 3],
+    [["WWW"], 9],
+    [["FBI,"], 3],
+    [["U", "S"], 2],
+  ])("counts initialism %j letter by letter, as %i syllables", (initialisms, count) => {
+    const result = validate({ firstLine: initialisms.map((initialism) => ({ initialism })) });
+    expect(result.success === false && result.issues[0]!.message).toMatch(`has ${count} syllables`);
+  });
+
+  it("uses the syllables set by hand, and marks them in the breakdown", () => {
+    expect(validate({ firstLine: ["the", { word: "poem", syllables: 2 }, "of", "frost"] })).toMatchObject({
+      success: true,
+    });
+    expect(validate({ firstLine: [{ word: "poem", syllables: 4 }, "of", "frost"] })).toMatchObject({
+      success: false,
+      issues: [{ message: expect.stringContaining("poem (4, set by hand) of (1) frost (1)") }],
+    });
+  });
+
+  it.each(["FBI", "NASA", "FBI's", "W"])("asks for an initialism or normal case for %j as a plain word", (word) => {
+    const result = validate({ firstLine: [word, "frost", "on", "glass"] });
+    expect(result).toMatchObject({ success: false, issues: [{ path: "firstLine[0]" }] });
+    expect(result.success === false && result.feedback).toMatch(/is in capitals/);
+  });
+
+  it.each(["I", "A", "O", "I'm"])("accepts %j as a plain word", (word) => {
+    expect(validate({ firstLine: [word, "watch", "the", "frost", "fall"] })).toMatchObject({ success: true });
+  });
+
+  it.each([
+    ["two words in one string", { firstLine: ["Morning frost", "on", "glass"] }, "firstLine[0]", /no spaces/],
+    ["a number", { thirdLine: ["3", "cups", "of", "tea", "now"] }, "thirdLine[0]", /numbers as words/],
+    ["an empty word", { thirdLine: ["", "steam", "rises", "from", "tea"] }, "thirdLine[0]", /must not be empty/],
+    ["an empty line", { thirdLine: [] }, "thirdLine", /at least 1 word/],
+    ["more words than syllables", { firstLine: ["a", "a", "a", "a", "a", "a"] }, "firstLine", /at most 5 words/],
+    ["a lowercase initialism", { firstLine: [{ initialism: "fbi" }] }, "firstLine[0].initialism", /capital letters/],
+    ["a line as a string", { firstLine: "Morning frost on glass" }, "firstLine", /array of words/],
+    ["a word that isn't a string", { firstLine: [5] }, "firstLine[0]", /a string, an initialism/],
+    ["a symbol", { firstLine: ["frost", "&", "glass"] }, "firstLine[1]", /symbols like & or %/],
+    ["an emoji", { firstLine: ["frost", "🌸", "glass"] }, "firstLine[1]", /leave out emoji/],
+    ["another script", { firstLine: ["frost", "桜"] }, "firstLine[1]", /English letters/],
+    ["punctuation on its own", { firstLine: ["frost", "—", "glass"] }, "firstLine[1]", /must contain a letter/],
+    ["an abbreviation", { firstLine: ["Dr.", "frost", "on", "glass"] }, "firstLine[0]", /Spell it out/],
+    ["a Roman numeral", { firstLine: ["XIV", "frost"] }, "firstLine[0]", /Roman numeral/],
+    ["a count of 0", { firstLine: [{ word: "poem", syllables: 0 }] }, "firstLine[0].syllables", /at least 1/],
+    ["a fractional count", { firstLine: [{ word: "fire", syllables: 1.5 }] }, "firstLine[0].syllables", /whole/],
+    ["capitals in a set word", { firstLine: [{ word: "FBI", syllables: 3 }] }, "firstLine[0].word", /in capitals/],
+    ["an initialism with a count", { firstLine: [{ initialism: "FBI", syllables: 3 }] }, "firstLine[0]", /unknown/],
+  ])("rejects %s", (_label, fields, path, message) => {
+    const result = validate(fields);
+    expect(result).toMatchObject({
+      success: false,
+      issues: expect.arrayContaining([expect.objectContaining({ path })]),
+    });
+    expect(result.success === false && result.feedback).toMatch(message);
+  });
+
+  it.each([
+    ["a word", ["the", "FBI", "knocks", "at", "dawn"]],
+    ["an object", ["the", { initialism: "FBI", syllables: 3 }, "knocks", "at", "dawn"]],
+  ])("doesn't count syllables until every word is valid, with a bad %s", (_label, secondLine) => {
+    const result = validate({ secondLine });
+    expect(result.success === false && result.issues).toHaveLength(1);
+  });
+
+  it.each(["hmm.", "café,", "o'er", "snow-covered"])("accepts %j as a word", (word) => {
+    // One word is too short for the line, so the only issue should be the line's count, not the word.
+    const result = validate({ firstLine: [word] });
+    expect(result.success === false && result.issues.map((issue) => issue.path)).toEqual(["firstLine"]);
   });
 });
 

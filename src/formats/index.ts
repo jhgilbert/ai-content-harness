@@ -1,4 +1,5 @@
 import type { Format } from "../define-format.ts";
+import { haiku } from "./haiku/index.ts";
 import { jiraCardDescription } from "./jira-card-description/index.ts";
 import { jsPackageMigrationGuide } from "./js-package-migration-guide/index.ts";
 import { linkedInPost } from "./linked-in-post/index.ts";
@@ -6,6 +7,7 @@ import { presidentDescription } from "./president-description/index.ts";
 
 // Register new formats here.
 export const formats: readonly Format[] = [
+  haiku,
   jiraCardDescription,
   jsPackageMigrationGuide,
   linkedInPost,
@@ -21,4 +23,4 @@ export function getFormat(name: string): Format {
   return format;
 }
 
-export { jiraCardDescription, jsPackageMigrationGuide, linkedInPost, presidentDescription };
+export { haiku, jiraCardDescription, jsPackageMigrationGuide, linkedInPost, presidentDescription };

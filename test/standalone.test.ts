@@ -18,13 +18,18 @@ import { standaloneUsage } from "../src/standalone.ts";
 
 /** The npm packages each bundle contains, whose licenses it must carry. */
 const BUNDLED_PACKAGES: Record<string, string[]> = {
+  haiku: ["zod", "@markdoc/markdoc", "syllable", "pluralize"],
   "jira-card-description": ["zod", "@markdoc/markdoc"],
   "js-package-migration-guide": ["zod", "@markdoc/markdoc", "semver"],
   "linked-in-post": ["zod", "@markdoc/markdoc"],
   "president-description": ["zod", "@markdoc/markdoc"],
 };
 
-const licenseText = (dir: string) => readFileSync(join(dir, "LICENSE"), "utf8").trim();
+// Some packages name the file `license`, and Linux file names are case-sensitive.
+const licenseText = (dir: string) => {
+  const file = readdirSync(dir).find((name) => /^licen[cs]e(\.|$)/i.test(name))!;
+  return readFileSync(join(dir, file), "utf8").trim();
+};
 
 let outDir: string;
 const bundles = new Map<string, string>();
@@ -40,10 +45,15 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 
-/** Copies the bundle to a directory of its own, so nothing from the project can be resolved. */
-function run(scriptName: string, args: string[], input?: string) {
+/**
+ * Copies the bundle to a directory of its own, so nothing from the project can
+ * be resolved. `packageType` adds a package.json, since `"type": "module"` makes
+ * Node run the script as an ES module, where `require` doesn't exist.
+ */
+function run(scriptName: string, args: string[], input?: string, packageType?: "commonjs" | "module") {
   const dir = mkdtempSync(join(tmpdir(), "standalone-run-"));
   copyFileSync(join(outDir, scriptName), join(dir, scriptName));
+  if (packageType) writeFileSync(join(dir, "package.json"), JSON.stringify({ type: packageType }));
   const result = spawnSync("node", [scriptName, ...args], {
     cwd: dir,
     input,
@@ -107,11 +117,15 @@ describe.each(formats)("standalone $name", (format) => {
     expect(run(scriptName, ["info"]).stdout).toBe(`${format.getInfo().instructions}\n`);
   });
 
-  it("renders the example the same way as the package", () => {
-    const result = run(scriptName, ["render"], JSON.stringify(format.getInfo().example));
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe(format.jsonToString(format.getInfo().example));
-  });
+  it.each([undefined, "commonjs", "module"] as const)(
+    "renders the example the same way as the package, in a package of type %s",
+    (packageType) => {
+      const result = run(scriptName, ["render"], JSON.stringify(format.getInfo().example), packageType);
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe(format.jsonToString(format.getInfo().example));
+    },
+  );
 
   it("reports an invalid document with exit code 1", () => {
     const result = run(scriptName, ["validate", "-"], "{}");
@@ -134,6 +148,12 @@ describe.each(formats)("standalone $name", (format) => {
 
 it("commits no scripts for formats that no longer exist", () => {
   expect(readdirSync(standaloneDir).sort()).toEqual(formats.map(standaloneFileName).sort());
+});
+
+it("falls back to package.json for a bundled package with no license file", () => {
+  expect(bundles.get("haiku")).toContain(
+    "normalize-strings 1.1.1\n\nLicense: MIT, as stated in its package.json. The package includes no license file.\nAuthor: Pablo Terradillos <tehsis@gmail.com>\nRepository: https://github.com/tehsis/normalize",
+  );
 });
 
 describe("versionProblem", () => {

@@ -51,17 +51,42 @@ export async function bundleStandalone(format: Format): Promise<string> {
   });
   try {
     // Added after minifying, which would strip the comment.
-    const { output } = await bundle.generate({ format: "iife", minify: true });
+    const { output } = await bundle.generate({
+      format: "iife",
+      minify: true,
+      // Node runs the script as an ES module when the nearest package.json has
+      // `"type": "module"`, and then `require` doesn't exist. UMD packages like
+      // pluralize check for it, and without it they don't export anything.
+      intro: `const require = process.getBuiltinModule("node:module").createRequire(process.argv[1]);`,
+    });
     return `${banner}\n${output[0].code}${licenseNotice(output[0].moduleIds)}`;
   } finally {
     await bundle.close();
   }
 }
 
+/**
+ * The package's LICENSE file. Some packages, like normalize-strings, only name
+ * their license in package.json, so the notice falls back to that, with the
+ * author and repository it lists.
+ */
 function readLicense(dir: string): string {
   const file = readdirSync(dir).find((name) => /^licen[cs]e(\.|$)/i.test(name));
-  if (!file) throw new Error(`${dir} has no LICENSE file, so its license can't be included in the standalone scripts`);
-  return readFileSync(join(dir, file), "utf8").trim();
+  if (file) return readFileSync(join(dir, file), "utf8").trim();
+
+  const { license, author, repository } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  if (typeof license !== "string") {
+    throw new Error(
+      `${dir} has no LICENSE file or license field, so its license can't be included in the standalone scripts`,
+    );
+  }
+  return [
+    `License: ${license}, as stated in its package.json. The package includes no license file.`,
+    author && `Author: ${typeof author === "string" ? author : author.name}`,
+    repository && `Repository: ${typeof repository === "string" ? repository : repository.url}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** `/a/node_modules/@scope/pkg/dist/x.js` → `/a/node_modules/@scope/pkg`. */
