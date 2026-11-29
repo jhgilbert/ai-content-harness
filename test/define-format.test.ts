@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineFormat, FormatValidationError, OUTPUT_TYPES } from "../src/define-format.ts";
+import { prose, type Style } from "../src/style.ts";
 
 const questions = defineFormat({
   name: "question-list",
@@ -243,5 +244,94 @@ describe("default messages", () => {
     [{ custom: 3 }, "custom", "custom has its own message"],
   ])("words %o at %s", (input, path, message) => {
     expect(messageAt(input, path)).toBe(message);
+  });
+});
+
+describe("styles", () => {
+  const shouting: Style = {
+    name: "Calm English",
+    instructions: "Don't use exclamation marks.",
+    check: (text, label) => (text.includes("!") ? [`${label} must not contain "!"`] : []),
+  };
+
+  const notes = defineFormat({
+    name: "notes",
+    version: 1,
+    description: "",
+    outputType: "json",
+    style: shouting,
+    schema: z.object({
+      title: prose(z.string()),
+      id: z.string(),
+      sections: z.array(z.object({ body: prose(z.string()).optional() })).default([]),
+    }),
+  });
+
+  it("checks each prose field, at its own path", () => {
+    const result = notes.validateJson({ title: "Hi!", id: "a!", sections: [{ body: "ok" }, { body: "Wow!" }, {}] });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [
+        { path: "title", message: 'title must not contain "!"' },
+        { path: "sections[1].body", message: 'each sections body must not contain "!"' },
+      ],
+    });
+  });
+
+  it("puts the checks in the schema, so using it directly includes them", () => {
+    expect(notes.schema.safeParse({ title: "Hi!", id: "a" }).success).toBe(false);
+  });
+
+  it("states the style before the schema, and marks prose fields in the schema", () => {
+    const { instructions, jsonSchema, style } = notes.getInfo();
+    expect(style).toBe("Calm English");
+    expect(instructions).toContain(
+      '## Writing style\n\nWrite every field marked `"prose": true` in the schema in this style:\n\nDon\'t use exclamation marks.\n\n## JSON Schema',
+    );
+    expect(jsonSchema).toMatchObject({ properties: { title: { prose: true }, id: { type: "string" } } });
+    expect(jsonSchema).not.toMatchObject({ properties: { id: { prose: true } } });
+  });
+
+  it("leaves the writing style out of the instructions of a format without one", () => {
+    expect(questions.getInfo().instructions).not.toContain("Writing style");
+    expect(questions.getInfo().style).toBeUndefined();
+  });
+
+  it("requires a prose field when there's a style", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "json",
+        style: shouting,
+        schema: z.object({}),
+      }),
+    ).toThrow('Format "bad" has a style, but no fields marked with prose()');
+  });
+
+  it("requires a style when there's a prose field", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "json",
+        schema: z.object({ title: prose(z.string()) }),
+      }),
+    ).toThrow('Format "bad" marks fields with prose(), but has no style');
+  });
+
+  it("rejects a prose field inside a union, whose path depends on the data", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "json",
+        style: shouting,
+        schema: z.object({ items: z.array(z.union([prose(z.string()), z.number()])) }),
+      }),
+    ).toThrow("A prose() field at items[*] is inside a union");
   });
 });

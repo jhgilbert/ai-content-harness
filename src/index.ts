@@ -14,3 +14,5 @@ export {
   jsPackageMigrationGuide,
   presidentDescription,
 } from "./formats/index.ts";
+export { prose, type Style } from "./style.ts";
+export { ste } from "./styles/ste/index.ts";

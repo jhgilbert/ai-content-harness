@@ -35,6 +35,31 @@ For `markdown` and `markdoc` output, `render(data, m)` receives the builder for 
 
 In `html` mode, `m.toMarkup` renders the document as HTML with Markdoc. Built-in nodes and `m.table` need nothing extra. A custom tag must be declared in `defineFormat({ tags })` as a [Markdoc tag schema](https://markdoc.dev/docs/tags#create-a-custom-tag), such as `{ note: { render: "aside" } }`. `m.tag` only takes declared names, and `m.toMarkup` throws on an undeclared tag or an invalid attribute. A renderer in its own file can type `m` as `ContentBuilder<"html", typeof tags>`.
 
+## Writing styles
+
+A style is a writing standard that more than one format can use, like Simplified Technical English in [`src/styles/ste`](./src/styles/ste/). Each style lives in its own folder, with one file per piece:
+
+```
+src/styles/<name>/
+  ai-instructions.md  # names the standard, then lists its rules, including ones that can't be checked
+  check.ts            # check(text, label), which returns a message for each rule the text breaks
+  index.ts            # connects the pieces into a `Style`
+```
+
+Write each message from `check` so it starts with `label` and tells the AI what to change.
+
+`index.ts` reads the instructions with `readText(new URL("./ai-instructions.md", import.meta.url))`. Use exactly that form: the standalone build inlines the file's contents in its place, and fails on any other form.
+
+To apply a style, pass it to `defineFormat({ style })`, and wrap each prose field in `prose()`, like `prose(z.string().min(1))`. Fields that aren't prose, such as names, IDs, or versions, stay unmarked, so the style doesn't reject them. The style then:
+
+- adds a "Writing style" section to `getInfo().instructions`
+- marks each prose field with `"prose": true` in the JSON Schema
+- runs `check` on each prose field, as part of `format.schema`
+
+`defineFormat()` throws if a format has a style but no prose fields, or prose fields but no style. It also throws if a prose field is inside a union, record, or similar schema, since its path would depend on the data. Mark prose only inside objects, arrays, and wrappers like `.optional()`.
+
+Guidance for a single format, such as the haiku's choice of punctuation, belongs in that format's `.describe()`, not in a style.
+
 ## Adding or changing a format
 
 Each format lives in its own folder, with one file per role:

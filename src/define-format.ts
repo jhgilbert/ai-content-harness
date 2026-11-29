@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { contentBuilder, type ContentBuilder, type ContentMode, type HtmlTags } from "./content-builder.ts";
+import { isProse, type Style } from "./style.ts";
 
 /** The kinds of final output a format can produce. */
 export const OUTPUT_TYPES = ["plaintext", "markdown", "html", "markdoc", "json"] as const;
@@ -19,6 +20,11 @@ interface FormatDefinitionBase<S extends z.ZodType> {
   schema: S;
   /** A valid sample document. Shown to Claude and checked in tests. */
   example?: z.input<S>;
+  /**
+   * A writing standard for the fields marked with `prose()`. Its instructions
+   * are added to `getInfo()`, and its checks run on each prose field.
+   */
+  style?: Style;
 }
 
 /**
@@ -62,6 +68,8 @@ export interface FormatInfo {
   version: number;
   description: string;
   outputType: OutputType;
+  /** The name of the format's writing style, if it has one. */
+  style?: string;
   jsonSchema: Record<string, unknown>;
   example?: unknown;
   /** Ready-to-use prompt text that explains how to build the document. */
@@ -102,7 +110,7 @@ export class FormatValidationError extends Error {
 export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
   definition: FormatDefinition<S, Tags>,
 ): Format<S> {
-  const { name, version, description, schema, outputType, example, render } = definition;
+  const { name, version, description, outputType, example, style, render } = definition;
   if (!Number.isInteger(version) || version < 1) {
     throw new Error(`Format "${name}" has version ${version}; use a whole number starting at 1`);
   }
@@ -115,6 +123,23 @@ export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
   if (render === undefined && outputType !== "json") {
     throw new Error(`Format "${name}" has outputType "${outputType}", so it needs a render function`);
   }
+  const prose = prosePaths(definition.schema);
+  if (style && prose.length === 0) {
+    throw new Error(`Format "${name}" has a style, but no fields marked with prose() for it to apply to`);
+  }
+  if (!style && prose.length > 0) {
+    throw new Error(`Format "${name}" marks fields with prose(), but has no style to apply to them`);
+  }
+  // The style's checks are part of the schema, so anyone who uses `format.schema` directly gets them too.
+  const schema = style
+    ? definition.schema.superRefine((data, ctx) => {
+        for (const { path, text } of prose.flatMap((pattern) => proseValues(data, pattern))) {
+          for (const message of style.check(text, issueLabel(path))) {
+            ctx.addIssue({ code: "custom", message, path });
+          }
+        }
+      })
+    : definition.schema;
 
   function getInfo(): FormatInfo {
     // `io: "input"` describes what Claude must write, before any transforms or
@@ -130,12 +155,14 @@ export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
       version,
       description,
       outputType,
+      style: style?.name,
       jsonSchema,
       example,
       instructions: buildInstructions({
         name,
         version,
         description,
+        style,
         jsonSchema,
         example,
       }),
@@ -259,6 +286,60 @@ function issueLabel(path: PropertyKey[]): string {
   return `each ${name}${groups.at(-1)!.length === 0 ? " item" : ""}`;
 }
 
+/** A path to prose fields, where `*` stands for every item of an array. */
+type ProsePath = (string | "*")[];
+
+/**
+ * The paths to every field marked with `prose()`. Objects, arrays, and wrappers
+ * like `.optional()` and `.default()` are followed. A union, record, or other
+ * schema could hold a prose field at a path that depends on the data, so a mark
+ * inside one throws, rather than leaving the field unchecked.
+ */
+function prosePaths(schema: z.ZodType, path: ProsePath = []): ProsePath[] {
+  if (isProse(schema)) return [path];
+  const def = schema._zod.def;
+  if (schema instanceof z.ZodObject) {
+    return Object.entries(schema.shape).flatMap(([key, value]) => prosePaths(value as z.ZodType, [...path, key]));
+  }
+  if (schema instanceof z.ZodArray) return prosePaths(schema.element as z.ZodType, [...path, "*"]);
+  if ("innerType" in def) return prosePaths(def.innerType as z.ZodType, path);
+  if (containsProse(def)) {
+    throw new Error(
+      `A prose() field at ${prosePathText(path)} is inside a ${def.type}, where its path can't be found. Mark prose only inside objects and arrays.`,
+    );
+  }
+  return [];
+}
+
+/** `["sections", "*", "body"]` → `sections[*].body`. */
+function prosePathText(path: ProsePath): string {
+  const text = path.map((key) => (key === "*" ? "[*]" : `.${key}`)).join("");
+  return text.replace(/^\./, "") || "the root";
+}
+
+/** Whether any schema nested anywhere in `value`, such as a union's options, is marked with `prose()`. */
+function containsProse(value: unknown, seen = new Set<unknown>()): boolean {
+  if (typeof value !== "object" || value === null || seen.has(value)) return false;
+  seen.add(value);
+  if (value instanceof z.ZodType) return isProse(value) || containsProse(value._zod.def, seen);
+  return Object.values(value).some((child) => containsProse(child, seen));
+}
+
+/** Each string in `data` at a prose path, with the path it was found at. */
+function proseValues(
+  data: unknown,
+  pattern: ProsePath,
+  at: PropertyKey[] = [],
+): { path: PropertyKey[]; text: string }[] {
+  if (pattern.length === 0) return typeof data === "string" ? [{ path: at, text: data }] : [];
+  const [key, ...rest] = pattern;
+  if (key === "*") {
+    return Array.isArray(data) ? data.flatMap((item, i) => proseValues(item, rest, [...at, i])) : [];
+  }
+  if (typeof data !== "object" || data === null) return [];
+  return proseValues((data as Record<string, unknown>)[key!], rest, [...at, key!]);
+}
+
 function formatPath(path: PropertyKey[]): string {
   return path.reduce<string>((acc, key) => {
     if (typeof key === "number") return `${acc}[${key}]`;
@@ -271,6 +352,7 @@ function buildInstructions(info: {
   name: string;
   version: number;
   description: string;
+  style: Style | undefined;
   jsonSchema: Record<string, unknown>;
   example: unknown;
 }): string {
@@ -283,9 +365,16 @@ function buildInstructions(info: {
       "cannot be checked automatically. Validate the document and fix every",
       "reported issue before treating it as final.",
     ].join(" "),
-    "## JSON Schema",
-    fence(info.jsonSchema),
   ];
+
+  if (info.style) {
+    sections.push(
+      "## Writing style",
+      `Write every field marked \`"prose": true\` in the schema in this style:\n\n${info.style.instructions}`,
+    );
+  }
+
+  sections.push("## JSON Schema", fence(info.jsonSchema));
 
   if (info.example !== undefined) {
     sections.push("## Example", fence(info.example));

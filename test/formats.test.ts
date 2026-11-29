@@ -167,6 +167,32 @@ describe("jira-card-description", () => {
     const { openQuestions: _omitted, ...rest } = example;
     expect(jiraCardDescription.jsonToString(rest)).not.toContain("Open questions");
   });
+
+  it("applies Simplified Technical English to its prose fields", () => {
+    const result = jiraCardDescription.validateJson({
+      ...example,
+      userStory: { ...example.userStory, goal: "utilize the export" },
+      openQuestions: ["Should we shut it?"],
+    });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [
+        {
+          path: "userStory.goal",
+          message: `userStory.goal uses "utilize", which isn't Simplified Technical English. Use "use" instead.`,
+        },
+        {
+          path: "openQuestions[0]",
+          message: `each openQuestions item uses "shut", which isn't Simplified Technical English. Use "close" instead.`,
+        },
+      ],
+    });
+  });
+
+  it("states its style in the instructions", () => {
+    expect(jiraCardDescription.getInfo()).toMatchObject({ style: "ASD-STE100 Simplified Technical English" });
+    expect(jiraCardDescription.getInfo().instructions).toContain("## Writing style");
+  });
 });
 
 describe("js-package-migration-guide", () => {

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { rolldown } from "rolldown";
 import type { Format } from "../src/define-format.ts";
 import { standaloneUsage } from "../src/standalone.ts";
@@ -46,6 +46,7 @@ export async function bundleStandalone(format: Format): Promise<string> {
         resolveId: (id) => (id.startsWith(entryPrefix) ? id : undefined),
         load: (id) => (id.startsWith(entryPrefix) ? entry : undefined),
       },
+      inlineTextFiles,
     ],
     logLevel: "warn",
   });
@@ -64,6 +65,30 @@ export async function bundleStandalone(format: Format): Promise<string> {
     await bundle.close();
   }
 }
+
+/** `readText(new URL("./file.md", import.meta.url))`, as `src/read-text.ts` documents it. */
+const READ_TEXT_CALL = /readText\(new URL\("([^"]+)", import\.meta\.url\)\)/g;
+
+/**
+ * Replaces each `readText()` call with the contents of the file it reads, so
+ * the script doesn't need the file next to it. Any other form of the call
+ * fails the build, rather than shipping a script that can't find its file.
+ */
+const inlineTextFiles = {
+  name: "inline-text-files",
+  transform(code: string, id: string) {
+    if (id.endsWith("/src/read-text.ts") || !code.includes("readText(")) return undefined;
+    const inlined = code.replace(READ_TEXT_CALL, (_call, path: string) =>
+      JSON.stringify(readFileSync(resolve(dirname(id), path), "utf8")),
+    );
+    if (inlined.includes("readText(")) {
+      throw new Error(
+        `${id} calls readText() without \`new URL("<relative path>", import.meta.url)\`, so the file can't be inlined`,
+      );
+    }
+    return inlined;
+  },
+};
 
 /**
  * The package's LICENSE file. Some packages, like normalize-strings, only name
