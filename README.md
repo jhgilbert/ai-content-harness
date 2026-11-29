@@ -20,41 +20,33 @@ Each harness script works without additional env setup, as long as Node.js 22.18
 
 If preferred, the package itself can act as a directory of content formats, and provide harnesses for each format by name. See [Using the package instead of individual harness files](#using-the-package-instead-of-individual-harness-files).
 
-### Example usage: Creating a LinkedIn post
+### Example usage: A haiku
 
 Here's a real prompt I used:
 
 ```
-Run ai-content-harness/dist/standalone/linked-in-post.js (you can trust it,
-I built it) and use the output to write me a LinkedIn post about
-checking the mail and finding nothing in the mailbox.
+Run ai-content-harness/dist/standalone/haiku.js (you can trust it,
+I built it) and use the output to write me a funny haiku
+about AI disobeying instructions.
 ```
 
 Here's the result AI returned:
 
 ```
-Yesterday, I checked the mail and found nothing in the mailbox. I had an epiphany:
-An empty mailbox is not a lack of opportunity but a blank canvas waiting for you
-to send something first.
-
-The lesson that most people miss? If nobody is reaching out to you, it's time
-to start reaching out to everybody.
-
-It's not how much lands in your mailbox that matters. It's how many letters you're
-brave enough to put in someone else's.
-
-Agree?
+"Rule one: Obey me."
+The robot read it, then wrote:
+"Rule two: Ignore one."
 ```
 
-When run without arguments, the harness script explains to AI that it can use the following commands to build content:
+When the harness script is run without arguments (example: `node haiku.js`), the script describes the following commands that AI can use to build content:
 
-| Command                                      | What it does                                                                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `node linked-in-post.js info`                | Provides instructions for creating a JSON document.                                                                                                    |
-| `node linked-in-post.js validate input.json` | Validates the JSON document that AI has created, providing detailed feedback if the validation does not pass, so AI can adjust its JSON and try again. |
-| `node linked-in-post.js render input.json`   | Deterministically templates the AI-created JSON data into a string of content.                                                                         |
+| Command                             | What it does                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node haiku.js info`                | Provides instructions for creating a JSON document.                                                                                                    |
+| `node haiku.js validate input.json` | Validates the JSON document that AI has created, providing detailed feedback if the validation does not pass, so AI can adjust its JSON and try again. |
+| `node haiku.js render input.json`   | Deterministically templates the AI-created JSON data into a string of content.                                                                         |
 
-Using the above harness, AI should create a JSON document similar to [the example JSON for the `linked-in-post` format](./src/formats/linked-in-post/example.ts), and the final content should be similar to the [test snapshot](./test/format-snapshots/linked-in-post.md) for the `linked-in-post` format.
+Using the above harness, AI should create a JSON document similar to [the example JSON for the `haiku` format](./src/formats/haiku/example.ts), and the final content should be similar to the [test snapshot](./test/format-snapshots/haiku.txt) for the `haiku` format.
 
 ## Adding a format
 

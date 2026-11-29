@@ -133,6 +133,17 @@ describe("haiku", () => {
     expect(result.success === false && result.issues).toHaveLength(1);
   });
 
+  it("accepts a haiku punctuated like prose, with quotation marks", () => {
+    const story = {
+      firstLine: ['"Rule', "one:", "Obey", 'me."'],
+      secondLine: ["The", "robot", "read", "it,", "then", "wrote:"],
+      thirdLine: ['"Rule', "two:", "Ignore", 'one."'],
+    };
+    expect(haiku.jsonToString(story)).toBe(
+      '"Rule one: Obey me."\nThe robot read it, then wrote:\n"Rule two: Ignore one."\n',
+    );
+  });
+
   it.each(["hmm.", "café,", "o'er", "snow-covered"])("accepts %j as a word", (word) => {
     // One word is too short for the line, so the only issue should be the line's count, not the word.
     const result = validate({ firstLine: [word] });

@@ -29,7 +29,7 @@ const WordSchema = z
     if (/[A-Z]{2,}/.test(word) || (letters.length === 1 && /[A-Z]/.test(letters) && !LETTER_WORDS.includes(letters))) {
       ctx.addIssue({
         code: "custom",
-        message: `"${word}" is in capitals. If it's said letter by letter, write it as { "initialism": "${letters.toUpperCase()}" }. If it's said as a word, write it in normal case, like "Nasa". If it's a Roman numeral, write it as words. Ask a human which it is, rather than deciding yourself.`,
+        message: `"${word}" is in capitals. If it's said letter by letter, write it as { "initialism": "${letters.toUpperCase()}" }. If it's said as a word, write it in normal case, like "Nasa". If it's a Roman numeral, write it as words. Whichever you choose, list it with your other decisions when you share the haiku.`,
       });
     }
     if (ABBREVIATION.test(word)) {
@@ -55,7 +55,7 @@ const InitialismSchema = z
   })
   .strict()
   .describe(
-    "Letters said one by one, like FBI or TV. Each letter is 1 syllable, except W, which is 3. An acronym said as a word, like Nasa, is a plain word instead. How a set of letters is said can't be checked automatically, so before using an initialism, confirm with a human that it's said letter by letter.",
+    "Letters said one by one, like FBI or TV. Each letter is 1 syllable, except W, which is 3. An acronym said as a word, like Nasa, is a plain word instead. How a set of letters is said can't be checked automatically, so list each initialism with your other decisions when you share the haiku.",
   );
 
 const OverrideSchema = z
@@ -70,7 +70,7 @@ const OverrideSchema = z
   })
   .strict()
   .describe(
-    "A word whose syllables are set by hand, for a word the automatic count gets wrong, or that people say differently, like `poem` (1 or 2), `fire`, `hour`, or a name. Only use one after a human confirms the count, since it can't be checked automatically. Don't use one just to make a line fit.",
+    "A word whose syllables are set by hand, for a word the automatic count gets wrong, or that people say differently, like `poem` (1 or 2), `fire`, `hour`, or a name. The count can't be checked automatically, so list each one with your other decisions when you share the haiku. Don't use one just to make a line fit.",
   );
 
 const TokenSchema = z.union([WordSchema, InitialismSchema, OverrideSchema], {
@@ -130,7 +130,9 @@ export const HaikuSchema = z
     thirdLine: line("thirdLine", 5),
   })
   .strict()
-  .describe("An English haiku of three lines, with 5, 7, and 5 syllables.");
+  .describe(
+    'An English haiku of three lines, with 5, 7, and 5 syllables. If the haiku tells a story, punctuate it like prose: capitalize the start of each sentence, end sentences with periods, and put speech in quotation marks, as in `"Rule one: Obey me."` / `The robot read it, then wrote:` / `"Rule two: Ignore one."`. A looser, imagistic haiku can leave punctuation out, as in `Morning frost on glass` / `the TV hums as dawn breaks` / `steam rises from tea`. Choose the style yourself. When you share the haiku, end with a short list of the decisions you made, so the human can change any of them: the style, each initialism, and each word whose syllables you set by hand.',
+  );
 
 /** What Claude writes. */
 export type HaikuInput = z.input<typeof HaikuSchema>;
