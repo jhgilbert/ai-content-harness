@@ -8,7 +8,7 @@ For example, you could enforce the following:
 - Every bullet in the "Open decisions" section should end with a question mark.
 - All links should point to GitHub.
 
-The content itself can be plain text, HTML, Markdown, Markdoc, etc.
+The content itself can be plain text, HTML, Markdown, Markdoc, etc. Render whatever string you want, however you want, in each format's `render` function.
 
 ## Usage
 
@@ -16,7 +16,7 @@ This package builds zero-dependency standalone harnesses that can easily be used
 
 Each format in [`src/formats`](./src/formats/) (already populated with a few demo formats) has a corresponding harness script in `dist/standalone` that can strictly validate the content that AI produces.
 
-Each harness script works without additional env setup, as long as Node.js 22.18 or newer is installed. If AI runs the harness script with no arguments, it receives usage instructions.
+Each harness script is consumable by AI without additional env setup, as long as Node.js 22.18 or newer is installed. If AI runs the harness script with no arguments, it receives usage instructions.
 
 If preferred, the package itself can act as a directory of content formats, and provide harnesses for each format by name. See [Using the package instead of individual harness files](#using-the-package-instead-of-individual-harness-files).
 
