@@ -1,2 +1,6 @@
 # Snapshots must match the renderer's output exactly, so don't reformat them.
 test/format-snapshots/
+
+# Generated files.
+dist/
+package-lock.json

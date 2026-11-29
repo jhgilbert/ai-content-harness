@@ -109,7 +109,8 @@ type President = z.output<typeof PersonSchema>;
 // ISO dates compare correctly as strings, so none of these checks parse them.
 // A malformed date already has its own issue, so skip comparisons that use one.
 const IsoDateSchema = z.iso.date();
-const isDate = (value: string | undefined): value is string => value !== undefined && IsoDateSchema.safeParse(value).success;
+const isDate = (value: string | undefined): value is string =>
+  value !== undefined && IsoDateSchema.safeParse(value).success;
 
 function checkLifespan(data: President, ctx: z.RefinementCtx) {
   if (isDate(data.died) && isDate(data.born) && data.died <= data.born) {

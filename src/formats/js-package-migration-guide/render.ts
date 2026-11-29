@@ -3,10 +3,7 @@ import type { JsPackageMigrationGuide } from "./schema.ts";
 
 type CodeExample = JsPackageMigrationGuide["codeExamples"][number];
 
-export function render(
-  data: JsPackageMigrationGuide,
-  m: ContentBuilder<"markdoc">,
-): string {
+export function render(data: JsPackageMigrationGuide, m: ContentBuilder<"markdoc">): string {
   const release = m.code(`${data.packageName}@${data.version}`);
   const version = m.code(data.version);
   const prerequisiteNodes = prerequisites(data, m);
@@ -15,11 +12,7 @@ export function render(
     m.document(
       m.heading(1, "Migrate to ", release),
       m.heading(2, "Overview"),
-      m.paragraph(
-        "This guide contains instructions for upgrading to ",
-        release,
-        ".",
-      ),
+      m.paragraph("This guide contains instructions for upgrading to ", release, "."),
       m.heading(2, "What's new in ", version),
       changeTable(m, "Feature", data.whatsNew),
       data.breakingChanges.length > 0 && [
@@ -35,10 +28,7 @@ export function render(
   );
 }
 
-function prerequisites(
-  data: JsPackageMigrationGuide,
-  m: ContentBuilder<"markdoc">,
-) {
+function prerequisites(data: JsPackageMigrationGuide, m: ContentBuilder<"markdoc">) {
   const minimum = data.prerequisites.minimumVersion;
   if (!minimum) return undefined;
 
@@ -62,9 +52,7 @@ function prerequisites(
 
 function codeExample(example: CodeExample, m: ContentBuilder<"markdoc">) {
   const snippet =
-    example.after === undefined
-      ? example.before
-      : `// Before\n${example.before}\n\n// After\n${example.after}`;
+    example.after === undefined ? example.before : `// Before\n${example.before}\n\n// After\n${example.after}`;
   return [
     m.heading(3, ...exampleHeading(example, m)),
     m.paragraph(m.inlineMarkdown(example.reason)),
@@ -79,12 +67,7 @@ function exampleHeading(example: CodeExample, m: ContentBuilder<"markdoc">) {
     case "rename":
       return ["Rename ", m.code(example.from), " to ", m.code(example.to)];
     case "move":
-      return [
-        "Import ",
-        m.code(example.api),
-        " from ",
-        m.code(example.toModule),
-      ];
+      return ["Import ", m.code(example.api), " from ", m.code(example.toModule)];
     case "remove":
       return ["Remove ", m.code(example.api)];
     case "update":
@@ -92,16 +75,9 @@ function exampleHeading(example: CodeExample, m: ContentBuilder<"markdoc">) {
   }
 }
 
-function changeTable(
-  m: ContentBuilder<"markdoc">,
-  nameHeader: string,
-  changes: JsPackageMigrationGuide["whatsNew"],
-) {
+function changeTable(m: ContentBuilder<"markdoc">, nameHeader: string, changes: JsPackageMigrationGuide["whatsNew"]) {
   return m.table(
     [nameHeader, "Description"],
-    changes.map((change) => [
-      m.inlineMarkdown(change.name),
-      m.inlineMarkdown(change.description),
-    ]),
+    changes.map((change) => [m.inlineMarkdown(change.name), m.inlineMarkdown(change.description)]),
   );
 }

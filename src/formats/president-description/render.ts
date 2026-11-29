@@ -26,10 +26,7 @@ const MONTHS = [
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
-export function render(
-  data: PresidentDescription,
-  m: ContentBuilder<"markdoc">,
-): string {
+export function render(data: PresidentDescription, m: ContentBuilder<"markdoc">): string {
   const pronoun = PRONOUNS[data.pronoun];
   const born = year(data.born);
   const numbers = list.format(data.numbers.map(ordinal));
@@ -38,9 +35,7 @@ export function render(
     m.document(
       m.heading(1, data.name),
       m.heading(2, "Overview"),
-      m.paragraph(
-        `${data.name} was the ${numbers} president of the United States. ${data.summary}`,
-      ),
+      m.paragraph(`${data.name} was the ${numbers} president of the United States. ${data.summary}`),
       m.paragraph(
         data.died === undefined
           ? `${pronoun.subject} ${pronoun.was} born in ${born}.`
@@ -63,13 +58,9 @@ export function render(
 }
 
 function term({ start, end, vicePresidents }: Term): string {
-  const dates =
-    end === undefined
-      ? `Since ${longDate(start)}`
-      : `${longDate(start)} to ${longDate(end)}`;
+  const dates = end === undefined ? `Since ${longDate(start)}` : `${longDate(start)} to ${longDate(end)}`;
   if (vicePresidents.length === 0) return `${dates}, with no vice president`;
-  const title =
-    vicePresidents.length === 1 ? "vice president" : "vice presidents";
+  const title = vicePresidents.length === 1 ? "vice president" : "vice presidents";
   return `${dates}, with ${list.format(vicePresidents)} as ${title}`;
 }
 

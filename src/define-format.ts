@@ -1,19 +1,8 @@
 import { z } from "zod";
-import {
-  contentBuilder,
-  type ContentBuilder,
-  type ContentMode,
-  type HtmlTags,
-} from "./content-builder.ts";
+import { contentBuilder, type ContentBuilder, type ContentMode, type HtmlTags } from "./content-builder.ts";
 
 /** The kinds of final output a format can produce. */
-export const OUTPUT_TYPES = [
-  "plaintext",
-  "markdown",
-  "html",
-  "markdoc",
-  "json",
-] as const;
+export const OUTPUT_TYPES = ["plaintext", "markdown", "html", "markdoc", "json"] as const;
 export type OutputType = (typeof OUTPUT_TYPES)[number];
 
 interface FormatDefinitionBase<S extends z.ZodType> {
@@ -36,19 +25,13 @@ interface FormatDefinitionBase<S extends z.ZodType> {
  * Templates validated data into the final string. For `markdown`, `markdoc`,
  * and `html` output, `m` is the content builder for that mode.
  */
-type Render<S extends z.ZodType, Builder = undefined> = (
-  data: z.output<S>,
-  m: Builder,
-) => string;
+type Render<S extends z.ZodType, Builder = undefined> = (data: z.output<S>, m: Builder) => string;
 
 /**
  * `render` is required unless `outputType` is `json`, so a format can't
  * accidentally emit JSON when it's meant to produce a string like Markdown.
  */
-export type FormatDefinition<
-  S extends z.ZodType,
-  Tags extends HtmlTags = {},
-> = FormatDefinitionBase<S> &
+export type FormatDefinition<S extends z.ZodType, Tags extends HtmlTags = {}> = FormatDefinitionBase<S> &
   (
     | {
         /** The final output is JSON. */
@@ -92,8 +75,7 @@ export interface ValidationIssue {
 }
 
 export type ValidationResult<T> =
-  | { success: true; data: T }
-  | { success: false; issues: ValidationIssue[]; feedback: string };
+  { success: true; data: T } | { success: false; issues: ValidationIssue[]; feedback: string };
 
 export interface Format<S extends z.ZodType = z.ZodType> {
   name: string;
@@ -120,25 +102,18 @@ export class FormatValidationError extends Error {
 export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
   definition: FormatDefinition<S, Tags>,
 ): Format<S> {
-  const { name, version, description, schema, outputType, example, render } =
-    definition;
+  const { name, version, description, schema, outputType, example, render } = definition;
   if (!Number.isInteger(version) || version < 1) {
-    throw new Error(
-      `Format "${name}" has version ${version}; use a whole number starting at 1`,
-    );
+    throw new Error(`Format "${name}" has version ${version}; use a whole number starting at 1`);
   }
   if (outputType === undefined) {
     throw new Error(`Format "${name}" has no outputType`);
   }
   if (!OUTPUT_TYPES.includes(outputType)) {
-    throw new Error(
-      `Format "${name}" has outputType "${outputType}"; use one of ${OUTPUT_TYPES.join(", ")}`,
-    );
+    throw new Error(`Format "${name}" has outputType "${outputType}"; use one of ${OUTPUT_TYPES.join(", ")}`);
   }
   if (render === undefined && outputType !== "json") {
-    throw new Error(
-      `Format "${name}" has outputType "${outputType}", so it needs a render function`,
-    );
+    throw new Error(`Format "${name}" has outputType "${outputType}", so it needs a render function`);
   }
 
   function getInfo(): FormatInfo {
@@ -205,9 +180,7 @@ export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
     if (!render) return JSON.stringify(result.data, null, 2);
     const tags = "tags" in definition ? definition.tags : undefined;
     const m =
-      outputType === "markdown" ||
-      outputType === "markdoc" ||
-      outputType === "html"
+      outputType === "markdown" || outputType === "markdoc" || outputType === "html"
         ? contentBuilder(outputType, tags)
         : undefined;
     // The definition's union already ties `render` to the builder for its outputType.
@@ -245,23 +218,18 @@ function defaultMessage(issue: z.core.$ZodRawIssue): string | undefined {
     case "invalid_type": {
       const noun = TYPE_NOUNS[issue.expected];
       if (!noun) return undefined;
-      return issue.input === undefined
-        ? `${label} is required and must be ${noun}`
-        : `${label} must be ${noun}`;
+      return issue.input === undefined ? `${label} is required and must be ${noun}` : `${label} must be ${noun}`;
     }
     case "too_small":
     case "too_big": {
       const bound = issue.code === "too_small" ? "at least" : "at most";
-      const limit = Number(
-        issue.code === "too_small" ? issue.minimum : issue.maximum,
-      );
+      const limit = Number(issue.code === "too_small" ? issue.minimum : issue.maximum);
       if (issue.origin === "string") {
         return issue.code === "too_small" && limit === 1
           ? `${label} must not be empty`
           : `${label} must be ${bound} ${limit} characters`;
       }
-      if (issue.origin === "array")
-        return `${label} must have ${bound} ${limit} ${limit === 1 ? "item" : "items"}`;
+      if (issue.origin === "array") return `${label} must have ${bound} ${limit} ${limit === 1 ? "item" : "items"}`;
       return `${label} must be ${bound} ${limit}`;
     }
     case "invalid_value":

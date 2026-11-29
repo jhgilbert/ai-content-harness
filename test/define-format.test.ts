@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  defineFormat,
-  FormatValidationError,
-  OUTPUT_TYPES,
-} from "../src/define-format.ts";
+import { defineFormat, FormatValidationError, OUTPUT_TYPES } from "../src/define-format.ts";
 
 const questions = defineFormat({
   name: "question-list",
@@ -12,9 +8,7 @@ const questions = defineFormat({
   description: "Up to four questions.",
   outputType: "json",
   schema: z.object({
-    items: z
-      .array(z.string().endsWith("?", "each item must end with `?`"))
-      .max(4, "include at most 4 items"),
+    items: z.array(z.string().endsWith("?", "each item must end with `?`")).max(4, "include at most 4 items"),
   }),
   example: { items: ["Why?"] },
 });
@@ -33,13 +27,7 @@ describe("defineFormat", () => {
   });
 
   it("lists the supported output types", () => {
-    expect(OUTPUT_TYPES).toEqual([
-      "plaintext",
-      "markdown",
-      "html",
-      "markdoc",
-      "json",
-    ]);
+    expect(OUTPUT_TYPES).toEqual(["plaintext", "markdown", "html", "markdoc", "json"]);
   });
 
   it("requires an outputType", () => {
@@ -65,9 +53,7 @@ describe("defineFormat", () => {
         schema: z.object({}),
         render: () => "",
       }),
-    ).toThrow(
-      'Format "bad" has outputType "yaml"; use one of plaintext, markdown, html, markdoc, json',
-    );
+    ).toThrow('Format "bad" has outputType "yaml"; use one of plaintext, markdown, html, markdoc, json');
   });
 
   it("requires a render function for output other than JSON", () => {
@@ -80,9 +66,7 @@ describe("defineFormat", () => {
         outputType: "markdown",
         schema: z.object({}),
       }),
-    ).toThrow(
-      'Format "bad" has outputType "markdown", so it needs a render function',
-    );
+    ).toThrow('Format "bad" has outputType "markdown", so it needs a render function');
   });
 
   it("accepts a valid document", () => {
@@ -108,9 +92,7 @@ describe("defineFormat", () => {
     const result = questions.validateJson({ items: ["Why?", "Because."] });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.issues).toEqual([
-        { path: "items[1]", message: "each item must end with `?`" },
-      ]);
+      expect(result.issues).toEqual([{ path: "items[1]", message: "each item must end with `?`" }]);
       expect(result.feedback).toContain("items[1]");
     }
   });
@@ -126,9 +108,7 @@ describe("defineFormat", () => {
   });
 
   it("renders JSON when no render function is given", () => {
-    expect(questions.jsonToString({ items: ["Why?"] })).toBe(
-      JSON.stringify({ items: ["Why?"] }, null, 2),
-    );
+    expect(questions.jsonToString({ items: ["Why?"] })).toBe(JSON.stringify({ items: ["Why?"] }, null, 2));
   });
 
   it("renders with the format's render function", () => {
@@ -140,9 +120,7 @@ describe("defineFormat", () => {
       schema: z.object({ items: z.array(z.string()) }),
       render: (data) => data.items.map((item) => `- ${item}`).join("\n"),
     });
-    expect(list.jsonToString({ items: ["Why?", "How?"] })).toBe(
-      "- Why?\n- How?",
-    );
+    expect(list.jsonToString({ items: ["Why?", "How?"] })).toBe("- Why?\n- How?");
   });
 
   it("passes a content builder for the outputType", () => {
@@ -155,21 +133,15 @@ describe("defineFormat", () => {
     const markdown = defineFormat({
       ...definition,
       outputType: "markdown",
-      render: (data, m) =>
-        m.toMarkup(m.document(m.table(["Note"], [[data.text]]))),
+      render: (data, m) => m.toMarkup(m.document(m.table(["Note"], [[data.text]]))),
     });
     const markdoc = defineFormat({
       ...definition,
       outputType: "markdoc",
-      render: (data, m) =>
-        m.toMarkup(m.document(m.table(["Note"], [[data.text]]))),
+      render: (data, m) => m.toMarkup(m.document(m.table(["Note"], [[data.text]]))),
     });
-    expect(markdown.jsonToString({ text: "Hi" })).toBe(
-      "| Note |\n| ---- |\n| Hi   |\n",
-    );
-    expect(markdoc.jsonToString({ text: "Hi" })).toBe(
-      "{% table %}\n- Note\n---\n- Hi\n{% /table %}\n",
-    );
+    expect(markdown.jsonToString({ text: "Hi" })).toBe("| Note |\n| ---- |\n| Hi   |\n");
+    expect(markdoc.jsonToString({ text: "Hi" })).toBe("{% table %}\n- Note\n---\n- Hi\n{% /table %}\n");
   });
 
   it("only gives Markdoc tags to markdoc output", () => {
@@ -182,9 +154,7 @@ describe("defineFormat", () => {
       // @ts-expect-error `tag` isn't available in markdown mode.
       render: (_data, m) => m.toMarkup(m.document(m.tag("note", {}))),
     });
-    expect(() => tagged.jsonToString({})).toThrow(
-      "tag() isn't available in markdown mode",
-    );
+    expect(() => tagged.jsonToString({})).toThrow("tag() isn't available in markdown mode");
   });
 
   it("passes the format's tags to an html builder", () => {
@@ -195,8 +165,7 @@ describe("defineFormat", () => {
       outputType: "html",
       schema: z.object({ text: z.string() }),
       tags: { note: { render: "aside" } },
-      render: (data, m) =>
-        m.toMarkup(m.document(m.tag("note", {}, m.paragraph(data.text)))),
+      render: (data, m) => m.toMarkup(m.document(m.tag("note", {}, m.paragraph(data.text)))),
     });
     expect(note.jsonToString({ text: "Hi" })).toBe("<aside><p>Hi</p></aside>");
   });
@@ -211,15 +180,11 @@ describe("defineFormat", () => {
       // @ts-expect-error `note` isn't in the format's `tags`.
       render: (_data, m) => m.toMarkup(m.document(m.tag("note", {}))),
     });
-    expect(() => untagged.jsonToString({})).toThrow(
-      "Can't render HTML: Undefined tag: 'note'",
-    );
+    expect(() => untagged.jsonToString({})).toThrow("Can't render HTML: Undefined tag: 'note'");
   });
 
   it("refuses to render an invalid document", () => {
-    expect(() => questions.jsonToString({ items: ["Because."] })).toThrow(
-      FormatValidationError,
-    );
+    expect(() => questions.jsonToString({ items: ["Because."] })).toThrow(FormatValidationError);
   });
 });
 
@@ -256,9 +221,7 @@ describe("default messages", () => {
   };
   const messageAt = (input: object, path: string) => {
     const result = people.validateJson({ ...valid, ...input });
-    return result.success
-      ? undefined
-      : result.issues.find((issue) => issue.path === path)?.message;
+    return result.success ? undefined : result.issues.find((issue) => issue.path === path)?.message;
   };
 
   it.each([
@@ -268,31 +231,15 @@ describe("default messages", () => {
     [{ size: "medium" }, "size", "size must be one of small, large"],
     [{ people: [] }, "people", "people must have at least 1 item"],
     [{ people: [3] }, "people[0]", "each people item must be an object"],
-    [
-      { people: [{ name: "Ada", age: 1.5, tags: [] }] },
-      "people[0].age",
-      "each people age must be a whole number",
-    ],
-    [
-      { people: [{ name: "Ada", age: 200, tags: [] }] },
-      "people[0].age",
-      "each people age must be at most 150",
-    ],
-    [
-      { people: [{ name: "Ada", age: 36, tags: [1] }] },
-      "people[0].tags[0]",
-      "each people tags item must be a string",
-    ],
+    [{ people: [{ name: "Ada", age: 1.5, tags: [] }] }, "people[0].age", "each people age must be a whole number"],
+    [{ people: [{ name: "Ada", age: 200, tags: [] }] }, "people[0].age", "each people age must be at most 150"],
+    [{ people: [{ name: "Ada", age: 36, tags: [1] }] }, "people[0].tags[0]", "each people tags item must be a string"],
     [
       { people: [{ name: "Ada", age: 36, tags: [], extra: 1 }] },
       "people[0]",
       "each people item has unknown field `extra`",
     ],
-    [
-      { more: 1, extra: 2 },
-      "",
-      "the document has unknown fields `more`, `extra`",
-    ],
+    [{ more: 1, extra: 2 }, "", "the document has unknown fields `more`, `extra`"],
     [{ custom: 3 }, "custom", "custom has its own message"],
   ])("words %o at %s", (input, path, message) => {
     expect(messageAt(input, path)).toBe(message);

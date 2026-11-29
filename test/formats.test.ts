@@ -24,12 +24,9 @@ const SNAPSHOT_EXTENSIONS: Record<OutputType, string> = {
 describe("registered formats", () => {
   const withExamples = formats.filter((format) => format.getInfo().example !== undefined);
 
-  it.each(withExamples.map((format) => [format.name, format] as const))(
-    "%s has a valid example",
-    (_name, format) => {
-      expect(format.validateJson(format.getInfo().example)).toMatchObject({ success: true });
-    },
-  );
+  it.each(withExamples.map((format) => [format.name, format] as const))("%s has a valid example", (_name, format) => {
+    expect(format.validateJson(format.getInfo().example)).toMatchObject({ success: true });
+  });
 
   // Review changes to these files like code. Update them with `npm test -- -u`.
   it.each(withExamples.map((format) => [format.name, format] as const))(
@@ -37,9 +34,7 @@ describe("registered formats", () => {
     async (name, format) => {
       const { example, outputType } = format.getInfo();
       const extension = SNAPSHOT_EXTENSIONS[outputType];
-      await expect(format.jsonToString(example)).toMatchFileSnapshot(
-        `./format-snapshots/${name}.${extension}`,
-      );
+      await expect(format.jsonToString(example)).toMatchFileSnapshot(`./format-snapshots/${name}.${extension}`);
     },
   );
 
@@ -139,9 +134,9 @@ describe("js-package-migration-guide", () => {
     expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew: [row(maxLength)] })).toMatchObject({
       success: true,
     });
-    expect(
-      jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew: [row(maxLength + 1)] }),
-    ).toMatchObject({ success: false, issues: [{ path: `whatsNew[0].${cell}` }] });
+    expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew: [row(maxLength + 1)] })).toMatchObject(
+      { success: false, issues: [{ path: `whatsNew[0].${cell}` }] },
+    );
   });
 
   it.each(["https://zod.dev/v3", "./zod-3.0.0.md", "../guides/zod-3.md", "/guides/zod-3"])(
@@ -378,20 +373,43 @@ describe("president-description", () => {
     ["a death before birth", { died: "1700-01-01" }, "died", /after born/],
     ["numbers out of order", { numbers: [24, 22] }, "numbers[1]", /increasing order/],
     ["a term before birth", { terms: [{ ...firstTerm, start: "1700-01-01" }] }, "terms[0].start", /after born/],
-    ["a term that ends before it starts", { terms: [{ ...firstTerm, end: "1789-01-01" }] }, "terms[0].end", /after its start/],
-    ["overlapping terms", { terms: [firstTerm, { ...secondTerm, start: "1792-01-01" }] }, "terms[1].start", /previous term's end/],
+    [
+      "a term that ends before it starts",
+      { terms: [{ ...firstTerm, end: "1789-01-01" }] },
+      "terms[0].end",
+      /after its start/,
+    ],
+    [
+      "overlapping terms",
+      { terms: [firstTerm, { ...secondTerm, start: "1792-01-01" }] },
+      "terms[1].start",
+      /previous term's end/,
+    ],
     ["a term after death", { terms: [{ ...firstTerm, end: "1800-01-01" }] }, "terms[0].end", /after died/],
     ["an open term after death", { terms: [{ ...firstTerm, end: undefined }] }, "terms[0].end", /required when died/],
     ["a timeline out of order", { timeline: timeline(1790, 1780, 1795) }, "timeline[1].year", /in order/],
     ["a timeline year after death", { timeline: timeline(1780, 1790, 1800) }, "timeline[2].year", /\(1732–1799\)/],
     ["a summary of three sentences", { summary: "One. Two. Three." }, "summary", /at most 2 sentences/],
     ["a summary that is too long", { summary: `${"a".repeat(300)}.` }, "summary", /at most 300 characters/],
-    ["formatting in a cell", { knownFor: [{ name: "**War**", description: "Won it" }] }, "knownFor[0].name", /strong formatting/],
-    ["a cell that ends with a period", { knownFor: [{ name: "War", description: "Won it." }] }, "knownFor[0].description", /end with a period/],
+    [
+      "formatting in a cell",
+      { knownFor: [{ name: "**War**", description: "Won it" }] },
+      "knownFor[0].name",
+      /strong formatting/,
+    ],
+    [
+      "a cell that ends with a period",
+      { knownFor: [{ name: "War", description: "Won it." }] },
+      "knownFor[0].description",
+      /end with a period/,
+    ],
   ])("rejects %s", (_label, fields, path, message) => {
     const result = validate(fields);
     // A bad date can break several rules at once, so look for this one among them.
-    expect(result).toMatchObject({ success: false, issues: expect.arrayContaining([expect.objectContaining({ path })]) });
+    expect(result).toMatchObject({
+      success: false,
+      issues: expect.arrayContaining([expect.objectContaining({ path })]),
+    });
     expect(result.success === false && result.feedback).toMatch(message);
   });
 
@@ -405,8 +423,7 @@ describe("president-description", () => {
 });
 
 describe("linked-in-post", () => {
-  const validate = (fields: object) =>
-    linkedInPost.validateJson({ ...linkedInExample, ...fields });
+  const validate = (fields: object) => linkedInPost.validateJson({ ...linkedInExample, ...fields });
 
   it("renders each field into its sentence", () => {
     const markdown = linkedInPost.jsonToString({
@@ -414,66 +431,24 @@ describe("linked-in-post", () => {
       timeframe: "Last month",
       mundaneEvent: "vacuumed my rug",
     });
-    expect(markdown).toMatch(
-      /^Last month, I vacuumed my rug\. I had an epiphany/,
-    );
+    expect(markdown).toMatch(/^Last month, I vacuumed my rug\. I had an epiphany/);
   });
 
   it.each([
-    [
-      "a lowercase timeframe",
-      { timeframe: "yesterday" },
-      "timeframe",
-      /capital letter/,
-    ],
-    [
-      "a timeframe with a comma",
-      { timeframe: "Yesterday," },
-      "timeframe",
-      /comma is added for you/,
-    ],
-    [
-      "a capitalized mundaneEvent",
-      { mundaneEvent: "Stubbed my toe" },
-      "mundaneEvent",
-      /lowercase letter/,
-    ],
+    ["a lowercase timeframe", { timeframe: "yesterday" }, "timeframe", /capital letter/],
+    ["a timeframe with a comma", { timeframe: "Yesterday," }, "timeframe", /comma is added for you/],
+    ["a capitalized mundaneEvent", { mundaneEvent: "Stubbed my toe" }, "mundaneEvent", /lowercase letter/],
     [
       "a mundaneEvent with a period",
       { mundaneEvent: "stubbed my toe." },
       "mundaneEvent",
       /must not end with punctuation/,
     ],
-    [
-      "an epiphany with no period",
-      { epiphany: "Toes are universal" },
-      "epiphany",
-      /end with a period/,
-    ],
-    [
-      "a lesson of two sentences",
-      { lesson: "Keep going. Never stop." },
-      "lesson",
-      /exactly 1 sentence/,
-    ],
-    [
-      "a lesson that is too long",
-      { lesson: `${"a".repeat(150)}.` },
-      "lesson",
-      /at most 150 characters/,
-    ],
-    [
-      "formatting in whatDoesMatter",
-      { whatDoesMatter: "what you do **next**" },
-      "whatDoesMatter",
-      /strong formatting/,
-    ],
-    [
-      "a whatDoesNotMatter that is too long",
-      { whatDoesNotMatter: "a".repeat(81) },
-      "whatDoesNotMatter",
-      /at most 80/,
-    ],
+    ["an epiphany with no period", { epiphany: "Toes are universal" }, "epiphany", /end with a period/],
+    ["a lesson of two sentences", { lesson: "Keep going. Never stop." }, "lesson", /exactly 1 sentence/],
+    ["a lesson that is too long", { lesson: `${"a".repeat(150)}.` }, "lesson", /at most 150 characters/],
+    ["formatting in whatDoesMatter", { whatDoesMatter: "what you do **next**" }, "whatDoesMatter", /strong formatting/],
+    ["a whatDoesNotMatter that is too long", { whatDoesNotMatter: "a".repeat(81) }, "whatDoesNotMatter", /at most 80/],
   ])("rejects %s", (_label, fields, path, message) => {
     const result = validate(fields);
     expect(result).toMatchObject({

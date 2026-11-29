@@ -62,11 +62,7 @@ interface Builders<Tags extends HtmlTags = HtmlTags> {
   html: typeof shared & {
     table: typeof tagTable;
     /** A tag from the format's `tags`, which say how it renders. */
-    tag: (
-      name: Extract<keyof Tags, string>,
-      attributes: Record<string, unknown>,
-      ...children: Child[]
-    ) => Node;
+    tag: (name: Extract<keyof Tags, string>, attributes: Record<string, unknown>, ...children: Child[]) => Node;
     tabs: Unavailable;
     tab: Unavailable;
     /** Writes HTML. Throws if a tag isn't declared in `tags` or its attributes are invalid. */
@@ -78,10 +74,7 @@ interface Builders<Tags extends HtmlTags = HtmlTags> {
  * The builder `render` receives as `m`, e.g. `ContentBuilder<"markdoc">`. For
  * `html`, `Tags` is the format's `tags`: `ContentBuilder<"html", typeof tags>`.
  */
-export type ContentBuilder<
-  Mode extends ContentMode = ContentMode,
-  Tags extends HtmlTags = {},
-> = Builders<Tags>[Mode];
+export type ContentBuilder<Mode extends ContentMode = ContentMode, Tags extends HtmlTags = {}> = Builders<Tags>[Mode];
 
 function builders<Tags extends HtmlTags>(tags: Tags): Builders<Tags> {
   return {
@@ -113,23 +106,20 @@ function builders<Tags extends HtmlTags>(tags: Tags): Builders<Tags> {
 }
 
 /** `tags` says how each custom tag renders in `html` mode. Other modes ignore it. */
-export function contentBuilder<
-  Mode extends ContentMode,
-  Tags extends HtmlTags = {},
->(mode: Mode, tags: Tags = {} as Tags): ContentBuilder<Mode, Tags> {
+export function contentBuilder<Mode extends ContentMode, Tags extends HtmlTags = {}>(
+  mode: Mode,
+  tags: Tags = {} as Tags,
+): ContentBuilder<Mode, Tags> {
   const all = builders(tags);
   if (!Object.hasOwn(all, mode)) {
-    throw new Error(
-      `No content builder for mode "${mode}"; use ${Object.keys(all).join(", ")}`,
-    );
+    throw new Error(`No content builder for mode "${mode}"; use ${Object.keys(all).join(", ")}`);
   }
   return all[mode];
 }
 
 const MARKDOWN_HAS_NO_TAGS =
   'isn\'t available in markdown mode, because Markdown has no tags. Use outputType "markdoc".';
-const DECLARE_HTML_TAGS =
-  "isn't available in html mode. Declare the tag in the format's `tags` and use tag().";
+const DECLARE_HTML_TAGS = "isn't available in html mode. Declare the tag in the format's `tags` and use tag().";
 
 function unavailable(name: string, reason: string): Unavailable {
   return () => {
@@ -217,11 +207,7 @@ function pipeTable(headers: Child[], rows: Child[][]): Node {
   return tableNode(headers, rows, (cell) => escapePipes(inline([cell])));
 }
 
-function tableNode(
-  headers: Child[],
-  rows: Child[][],
-  cellContent: (cell: Child) => Node,
-): Node {
+function tableNode(headers: Child[], rows: Child[][], cellContent: (cell: Child) => Node): Node {
   const row = (cells: Child[], cellType: "th" | "td") =>
     node(
       "tr",
@@ -251,10 +237,7 @@ function escapePipes(cell: Node): Node {
   for (const key of ["content", "href"]) {
     const value = attributes[key];
     if (typeof value !== "string") continue;
-    if (value.includes("\n"))
-      throw new Error(
-        `A pipe table cell must be a single line: ${JSON.stringify(value)}`,
-      );
+    if (value.includes("\n")) throw new Error(`A pipe table cell must be a single line: ${JSON.stringify(value)}`);
     attributes[key] = value.replaceAll("|", "\\|");
   }
   return node(cell.type, attributes, cell.children.map(escapePipes), cell.tag);
@@ -263,11 +246,7 @@ function escapePipes(cell: Node): Node {
 // Tags
 
 /** A block-level Markdoc tag: `{% name attr="value" %}...{% /name %}`. */
-function tag(
-  name: string,
-  attributes: Record<string, unknown>,
-  ...children: Child[]
-): Node {
+function tag(name: string, attributes: Record<string, unknown>, ...children: Child[]): Node {
   return node("tag", attributes, toNodes(children), name);
 }
 
@@ -310,10 +289,7 @@ export type InlineFormatting = "code" | "strong" | "em" | "link";
 /** Parses one line of inline Markdown into nodes. Check it with `inlineMarkdownProblems` first. */
 function inlineMarkdown(source: string): Node[] {
   const nodes = parseInline(source);
-  if (!nodes)
-    throw new Error(
-      `Not a single line of inline Markdown: ${JSON.stringify(source)}`,
-    );
+  if (!nodes) throw new Error(`Not a single line of inline Markdown: ${JSON.stringify(source)}`);
   return nodes;
 }
 
@@ -322,38 +298,26 @@ function inlineMarkdown(source: string): Node[] {
  * formatting. Each problem completes a sentence like "each item ...".
  * Markdown never fails to parse, so this inspects what Markdoc produced.
  */
-export function inlineMarkdownProblems(
-  source: string,
-  allowed: readonly InlineFormatting[] = ["code"],
-): string[] {
+export function inlineMarkdownProblems(source: string, allowed: readonly InlineFormatting[] = ["code"]): string[] {
   if (source.trim() === "") return [];
   const nodes = parseInline(source);
-  if (!nodes)
-    return [
-      "must be a single line of inline Markdown, not a list, heading, or tag",
-    ];
+  if (!nodes) return ["must be a single line of inline Markdown, not a list, heading, or tag"];
 
   const problems = new Set<string>();
   for (const child of descendants(nodes)) {
     if (child.type === "text") {
       if (String(child.attributes.content).includes("`")) {
-        problems.add(
-          "has an unmatched backtick: wrap code in a pair, like `z.email()`",
-        );
+        problems.add("has an unmatched backtick: wrap code in a pair, like `z.email()`");
       }
     } else if (child.type === "softbreak" || child.type === "hardbreak") {
       problems.add("must be a single line");
     } else if (!(allowed as readonly string[]).includes(child.type)) {
       const allowedList = allowed.length > 0 ? allowed.join(", ") : "none";
-      problems.add(
-        `must not use ${child.type} formatting (allowed: ${allowedList})`,
-      );
+      problems.add(`must not use ${child.type} formatting (allowed: ${allowedList})`);
     }
   }
   if (problems.size === 0 && !roundTrips(nodes)) {
-    problems.add(
-      "uses Markdown that wouldn't render as written, such as backslash escapes or a backtick inside code",
-    );
+    problems.add("uses Markdown that wouldn't render as written, such as backslash escapes or a backtick inside code");
   }
   return [...problems];
 }

@@ -11,18 +11,9 @@ export const JiraCardDescriptionSchema = z
       .describe("One sentence stating the change from the user's point of view."),
     userStory: z
       .object({
-        role: z
-          .string()
-          .min(1)
-          .describe("Who benefits, e.g. `workspace admin`. No leading article."),
-        goal: z
-          .string()
-          .min(1)
-          .describe("What they want to do, starting with a verb."),
-        benefit: z
-          .string()
-          .min(1)
-          .describe("Why it matters to them, starting with a verb."),
+        role: z.string().min(1).describe("Who benefits, e.g. `workspace admin`. No leading article."),
+        goal: z.string().min(1).describe("What they want to do, starting with a verb."),
+        benefit: z.string().min(1).describe("Why it matters to them, starting with a verb."),
       })
       .describe("Rendered as: As a <role>, I want to <goal>, so that I can <benefit>."),
     acceptanceCriteria: z

@@ -81,7 +81,10 @@ const codeSnippet = (label: string) =>
     .min(1, `${label} must not be empty`)
     .refine((code) => code.split("\n").length <= MAX_CODE_LINES, `${label} must be at most ${MAX_CODE_LINES} lines`)
     .refine((code) => !code.includes("```"), `${label} must not contain \`\`\`: code fences are added for you`)
-    .refine((code) => code === code.replace(/^\n+|\s+$/g, ""), `${label} must not start or end with blank lines or spaces`);
+    .refine(
+      (code) => code === code.replace(/^\n+|\s+$/g, ""),
+      `${label} must not start or end with blank lines or spaces`,
+    );
 
 const exampleFields = {
   changeId: z
@@ -109,11 +112,11 @@ const CodeExampleSchema = z
       z
         .object({ action: z.literal("replace"), ...fromTo, ...exampleFields })
         .strict()
-        .describe("A different API does the job now. Renders as \"Replace `from` with `to`\"."),
+        .describe('A different API does the job now. Renders as "Replace `from` with `to`".'),
       z
         .object({ action: z.literal("rename"), ...fromTo, ...exampleFields })
         .strict()
-        .describe("Only the name changed. Renders as \"Rename `from` to `to`\"."),
+        .describe('Only the name changed. Renders as "Rename `from` to `to`".'),
       z
         .object({
           action: z.literal("move"),
@@ -123,7 +126,7 @@ const CodeExampleSchema = z
           ...exampleFields,
         })
         .strict()
-        .describe("The import path changed. Renders as \"Import `api` from `toModule`\"."),
+        .describe('The import path changed. Renders as "Import `api` from `toModule`".'),
       z
         .object({
           action: z.literal("remove"),
@@ -132,13 +135,11 @@ const CodeExampleSchema = z
           after: exampleFields.after.optional(),
         })
         .strict()
-        .describe(
-          "The API is gone. Renders as \"Remove `api`\". Omit after if the fix is just deleting the code.",
-        ),
+        .describe('The API is gone. Renders as "Remove `api`". Omit after if the fix is just deleting the code.'),
       z
         .object({ action: z.literal("update"), api: ApiSchema, ...exampleFields })
         .strict()
-        .describe("The API still exists but behaves differently. Renders as \"Update uses of `api`\"."),
+        .describe('The API still exists but behaves differently. Renders as "Update uses of `api`".'),
     ],
     { error: "each codeExamples action must be one of replace, rename, move, remove, update" },
   )
@@ -212,7 +213,10 @@ const GuideSchema = z
           .object({
             version: z
               .string()
-              .regex(SEMVER, "prerequisites.minimumVersion.version must be a semantic version like `1.0.0`, with no leading `v`")
+              .regex(
+                SEMVER,
+                "prerequisites.minimumVersion.version must be a semantic version like `1.0.0`, with no leading `v`",
+              )
               .describe("The oldest version users can upgrade from directly, e.g. `3.0.0`."),
             guideUrl: z
               .string()

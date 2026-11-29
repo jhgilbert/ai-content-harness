@@ -7,4 +7,10 @@ export {
   type ValidationIssue,
   type ValidationResult,
 } from "./define-format.ts";
-export { formats, getFormat, jiraCardDescription, jsPackageMigrationGuide, presidentDescription } from "./formats/index.ts";
+export {
+  formats,
+  getFormat,
+  jiraCardDescription,
+  jsPackageMigrationGuide,
+  presidentDescription,
+} from "./formats/index.ts";

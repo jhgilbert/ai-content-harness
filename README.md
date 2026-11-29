@@ -108,14 +108,8 @@ import { z } from "zod";
 
 export const OneLineGreetingSchema = z
   .object({
-    greeting: z
-      .string()
-      .min(1, "greeting must not be empty")
-      .describe("Like `Hello` or `Hi`."),
-    name: z
-      .string()
-      .min(1, "name must not be empty")
-      .describe("The person's first name, like `Jen`."),
+    greeting: z.string().min(1, "greeting must not be empty").describe("Like `Hello` or `Hi`."),
+    name: z.string().min(1, "name must not be empty").describe("The person's first name, like `Jen`."),
   })
   .strict();
 

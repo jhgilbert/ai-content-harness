@@ -1,9 +1,6 @@
 import Markdoc from "@markdoc/markdoc";
 import { describe, expect, it } from "vitest";
-import {
-  contentBuilder,
-  inlineMarkdownProblems,
-} from "../src/content-builder.ts";
+import { contentBuilder, inlineMarkdownProblems } from "../src/content-builder.ts";
 
 const {
   bulletList,
@@ -29,13 +26,7 @@ describe("markdoc mode", () => {
     const markdown = toMarkup(
       document(
         heading(2, "Setup"),
-        paragraph(
-          "Run ",
-          code("npm install"),
-          " then read ",
-          link("https://example.com", "the docs"),
-          ".",
-        ),
+        paragraph("Run ", code("npm install"), " then read ", link("https://example.com", "the docs"), "."),
         paragraph(strong("Bold ", em("and italic"))),
       ),
     );
@@ -54,10 +45,7 @@ describe("markdoc mode", () => {
 
   it("builds lists whose items can mix strings and inline nodes", () => {
     const markdown = toMarkup(
-      document(
-        bulletList(["plain", [strong("Note:"), " mixed"]]),
-        orderedList(["first", "second"]),
-      ),
+      document(bulletList(["plain", [strong("Note:"), " mixed"]]), orderedList(["first", "second"])),
     );
 
     expect(markdown).toContain("- plain\n- **Note:** mixed");
@@ -65,9 +53,7 @@ describe("markdoc mode", () => {
   });
 
   it("builds fenced code blocks that round-trip through the parser", () => {
-    const markdown = toMarkup(
-      document(fence("ts", "const a = 1;\n\nconst b = 2;")),
-    );
+    const markdown = toMarkup(document(fence("ts", "const a = 1;\n\nconst b = 2;")));
     expect(markdown).toBe("```ts\nconst a = 1;\n\nconst b = 2;\n```\n");
     expect(Markdoc.parse(markdown).children[0]).toMatchObject({
       type: "fence",
@@ -78,32 +64,19 @@ describe("markdoc mode", () => {
   it("drops falsy children and flattens arrays", () => {
     const show = false;
     const markdown = toMarkup(
-      document(paragraph("kept"), show && paragraph("dropped"), null, [
-        paragraph("flattened"),
-      ]),
+      document(paragraph("kept"), show && paragraph("dropped"), null, [paragraph("flattened")]),
     );
 
     expect(markdown).toBe("kept\n\nflattened\n");
   });
 
   it("builds table tags with inline cells that round-trip through the parser", () => {
-    const markdown = toMarkup(
-      document(
-        table(["Type", "Description"], [[code("string | number"), "a union"]]),
-      ),
-    );
+    const markdown = toMarkup(document(table(["Type", "Description"], [[code("string | number"), "a union"]])));
 
     expect(markdown).toBe(
-      [
-        "{% table %}",
-        "- Type",
-        "- Description",
-        "---",
-        "- `string | number`",
-        "- a union",
-        "{% /table %}",
-        "",
-      ].join("\n"),
+      ["{% table %}", "- Type", "- Description", "---", "- `string | number`", "- a union", "{% /table %}", ""].join(
+        "\n",
+      ),
     );
     expect(toMarkup(Markdoc.parse(markdown))).toBe(markdown);
   });
@@ -112,11 +85,7 @@ describe("markdoc mode", () => {
     const markdown = toMarkup(
       document(
         tabs(
-          tab(
-            "npm",
-            paragraph("Install with:"),
-            bulletList([code("npm install @acme/sdk")]),
-          ),
+          tab("npm", paragraph("Install with:"), bulletList([code("npm install @acme/sdk")])),
           tab("pnpm", paragraph(code("pnpm add @acme/sdk"))),
         ),
       ),
@@ -142,17 +111,9 @@ describe("markdoc mode", () => {
   });
 
   it("quotes tag attributes", () => {
-    expect(
-      toMarkup(
-        document(
-          tag(
-            "callout",
-            { type: "warning", title: 'Say "hi"' },
-            paragraph("x"),
-          ),
-        ),
-      ),
-    ).toContain('{% callout type="warning" title="Say \\"hi\\"" %}');
+    expect(toMarkup(document(tag("callout", { type: "warning", title: 'Say "hi"' }, paragraph("x"))))).toContain(
+      '{% callout type="warning" title="Say \\"hi\\"" %}',
+    );
   });
 });
 
@@ -160,14 +121,7 @@ describe("markdown mode", () => {
   const m = contentBuilder("markdown");
 
   it("builds a pipe table with escaped pipes that round-trips through the parser", () => {
-    const markdown = m.toMarkup(
-      m.document(
-        m.table(
-          ["Type", "Description"],
-          [[m.code("string | number"), "a | b"]],
-        ),
-      ),
-    );
+    const markdown = m.toMarkup(m.document(m.table(["Type", "Description"], [[m.code("string | number"), "a | b"]])));
 
     expect(markdown).toBe(
       [
@@ -179,22 +133,13 @@ describe("markdown mode", () => {
     );
     const [parsed] = Markdoc.parse(markdown).children;
     expect(parsed?.type).toBe("table");
-    const cells = [...parsed!.walk()].filter(
-      (child) => child.type === "code" || child.type === "text",
-    );
-    expect(cells.map((child) => child.attributes.content)).toEqual([
-      "Type",
-      "Description",
-      "string | number",
-      "a | b",
-    ]);
+    const cells = [...parsed!.walk()].filter((child) => child.type === "code" || child.type === "text");
+    expect(cells.map((child) => child.attributes.content)).toEqual(["Type", "Description", "string | number", "a | b"]);
   });
 
   it("leaves a node used in a table cell unescaped elsewhere", () => {
     const union = m.code("string | number");
-    const markdown = m.toMarkup(
-      m.document(m.table(["Type"], [[union]]), m.paragraph(union)),
-    );
+    const markdown = m.toMarkup(m.document(m.table(["Type"], [[union]]), m.paragraph(union)));
     expect(markdown).toContain("\n`string | number`\n");
   });
 
@@ -202,15 +147,10 @@ describe("markdown mode", () => {
     expect(() => m.table(["Note"], [["two\nlines"]])).toThrow(/single line/);
   });
 
-  it.each(["tag", "tabs", "tab"] as const)(
-    "throws on %s, which only Markdoc has",
-    (name) => {
-      // @ts-expect-error Markdoc-only builders can't be called in markdown mode.
-      expect(() => m[name]("x", {})).toThrow(
-        `${name}() isn't available in markdown mode`,
-      );
-    },
-  );
+  it.each(["tag", "tabs", "tab"] as const)("throws on %s, which only Markdoc has", (name) => {
+    // @ts-expect-error Markdoc-only builders can't be called in markdown mode.
+    expect(() => m[name]("x", {})).toThrow(`${name}() isn't available in markdown mode`);
+  });
 });
 
 describe("html mode", () => {
@@ -238,88 +178,54 @@ describe("html mode", () => {
   });
 
   it("renders a declared tag with its schema", () => {
-    expect(
-      m.toMarkup(
-        m.document(m.tag("note", { tone: "warm" }, m.paragraph("Hi"))),
-      ),
-    ).toBe('<aside tone="warm"><p>Hi</p></aside>');
+    expect(m.toMarkup(m.document(m.tag("note", { tone: "warm" }, m.paragraph("Hi"))))).toBe(
+      '<aside tone="warm"><p>Hi</p></aside>',
+    );
   });
 
   it("rejects a tag that isn't declared", () => {
     // @ts-expect-error `m.tag` only takes declared tags.
     const callout = m.tag("callout", {});
-    expect(() => m.toMarkup(m.document(callout))).toThrow(
-      "Can't render HTML: Undefined tag: 'callout'",
-    );
+    expect(() => m.toMarkup(m.document(callout))).toThrow("Can't render HTML: Undefined tag: 'callout'");
   });
 
   it("rejects a declared tag with invalid attributes", () => {
-    expect(() =>
-      m.toMarkup(m.document(m.tag("note", {}, m.paragraph("Hi")))),
-    ).toThrow(/Can't render HTML: .*tone/);
+    expect(() => m.toMarkup(m.document(m.tag("note", {}, m.paragraph("Hi"))))).toThrow(/Can't render HTML: .*tone/);
   });
 
   it.each(["tabs", "tab"] as const)("throws on %s", (name) => {
     // @ts-expect-error tabs and tab need declared tags in html mode.
-    expect(() => m[name]("x")).toThrow(
-      `${name}() isn't available in html mode`,
-    );
+    expect(() => m[name]("x")).toThrow(`${name}() isn't available in html mode`);
   });
 });
 
 describe("inline markdown", () => {
   it("renders inline code from a Markdown string", () => {
-    expect(
-      toMarkup(
-        document(bulletList([inlineMarkdown("use `z.email()` instead")])),
-      ),
-    ).toBe("- use `z.email()` instead\n");
+    expect(toMarkup(document(bulletList([inlineMarkdown("use `z.email()` instead")])))).toBe(
+      "- use `z.email()` instead\n",
+    );
   });
 
-  it.each(["use `z.email()` instead", "5 * 3 and snake_case_names"])(
-    "accepts %j",
-    (source) => {
-      expect(inlineMarkdownProblems(source)).toEqual([]);
-    },
-  );
+  it.each(["use `z.email()` instead", "5 * 3 and snake_case_names"])("accepts %j", (source) => {
+    expect(inlineMarkdownProblems(source)).toEqual([]);
+  });
 
   it.each([
     ["an unmatched backtick", "use `z.email()", /unmatched backtick/],
     ["an escaped backtick", "\\`z.email()\\`", /unmatched backtick/],
     ["emphasis", "*important* change", /must not use em formatting/],
-    [
-      "a link",
-      "see [the docs](https://zod.dev)",
-      /must not use link formatting/,
-    ],
+    ["a link", "see [the docs](https://zod.dev)", /must not use link formatting/],
     ["a list", "1. first step", /single line of inline Markdown/],
     ["a heading", "## Heading", /single line of inline Markdown/],
     ["a line break", "two\nlines", /must be a single line/],
-    [
-      "an escape that would not survive formatting",
-      "\\[x](https://zod.dev)",
-      /wouldn't render as written/,
-    ],
-    [
-      "an escaped asterisk",
-      "a literal \\*asterisk\\*",
-      /wouldn't render as written/,
-    ],
-    [
-      "a backtick inside code",
-      "``code with a ` backtick``",
-      /wouldn't render as written/,
-    ],
+    ["an escape that would not survive formatting", "\\[x](https://zod.dev)", /wouldn't render as written/],
+    ["an escaped asterisk", "a literal \\*asterisk\\*", /wouldn't render as written/],
+    ["a backtick inside code", "``code with a ` backtick``", /wouldn't render as written/],
   ])("rejects %s", (_label, source, message) => {
     expect(inlineMarkdownProblems(source).join("\n")).toMatch(message);
   });
 
   it("allows more formatting when asked", () => {
-    expect(
-      inlineMarkdownProblems("see [the docs](https://zod.dev)", [
-        "code",
-        "link",
-      ]),
-    ).toEqual([]);
+    expect(inlineMarkdownProblems("see [the docs](https://zod.dev)", ["code", "link"])).toEqual([]);
   });
 });
