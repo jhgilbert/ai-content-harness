@@ -189,8 +189,60 @@ describe("jira-card-description", () => {
     });
   });
 
-  it("states its style in the instructions", () => {
-    expect(jiraCardDescription.getInfo()).toMatchObject({ style: "ASD-STE100 Simplified Technical English" });
+  it("keeps URLs out of its prose fields", () => {
+    const result = jiraCardDescription.validateJson({
+      ...example,
+      openQuestions: ["Should we follow https://docs.datadoghq.com?"],
+    });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [
+        { path: "openQuestions[0]", message: expect.stringContaining('shows the URL "https://docs.datadoghq.com"') },
+      ],
+    });
+  });
+
+  it("renders links in the summary and user story, and doesn't count their URLs toward the summary's length", () => {
+    const output = jiraCardDescription.jsonToString({
+      ...example,
+      summary: "Follow [the Datadog docs](https://docs.datadoghq.com/account_management/users/) for exports",
+      userStory: { ...example.userStory, goal: "export members as in [the export docs](https://example.com/export)" },
+    });
+    expect(output).toContain(
+      "**Follow [the Datadog docs](https://docs.datadoghq.com/account_management/users/) for exports**",
+    );
+    expect(output).toContain("I want to export members as in [the export docs](https://example.com/export), so");
+  });
+
+  it("renders links in acceptance criteria and open questions", () => {
+    const output = jiraCardDescription.jsonToString({
+      ...example,
+      acceptanceCriteria: [
+        "Given I am an admin, when I click Export, then a CSV downloads as in [the export docs](https://example.com/export).",
+      ],
+      openQuestions: ["Should we follow [the Datadog docs](https://docs.datadoghq.com)?"],
+    });
+    expect(output).toContain("as in [the export docs](https://example.com/export).");
+    expect(output).toContain("- Should we follow [the Datadog docs](https://docs.datadoghq.com)?");
+  });
+
+  it("rejects formatting other than code and links", () => {
+    const result = jiraCardDescription.validateJson({ ...example, openQuestions: ["Should this be **bold**?"] });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [
+        {
+          path: "openQuestions[0]",
+          message: "each open question must not use strong formatting (allowed: code, link)",
+        },
+      ],
+    });
+  });
+
+  it("states its styles in the instructions", () => {
+    expect(jiraCardDescription.getInfo()).toMatchObject({
+      styles: ["ASD-STE100 Simplified Technical English", "Readable links"],
+    });
     expect(jiraCardDescription.getInfo().instructions).toContain("## Writing style");
   });
 });

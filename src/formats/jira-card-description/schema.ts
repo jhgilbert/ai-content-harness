@@ -1,42 +1,72 @@
 import { z } from "zod";
 import { prose } from "../../style.ts";
+import { allowMarkdown } from "../../utils/inline-markdown.ts";
+import { withoutLinkDestinations } from "../../utils/links.ts";
+
+/** Every prose field allows links, so the readable links style can always ask for one. */
+const withLinks = (schema: z.ZodString, label: string) => allowMarkdown(schema, label, ["code", "link"]);
 
 // Custom messages matter: they are the feedback Claude reads when it retries.
 export const JiraCardDescriptionSchema = z
   .object({
     summary: prose(
-      z
-        .string()
-        .min(10, "summary must be at least 10 characters")
-        .max(80, "summary must be at most 80 characters")
-        .regex(/[^.]$/, "summary must not end with a period"),
-    ).describe("One sentence stating the change from the user's point of view."),
+      withLinks(
+        z
+          .string()
+          // Measures what the reader sees, so a link's URL doesn't count toward the limit.
+          .refine(
+            (text) => withoutLinkDestinations(text).length >= 10,
+            "summary must be at least 10 characters, not counting link URLs",
+          )
+          .refine(
+            (text) => withoutLinkDestinations(text).length <= 80,
+            "summary must be at most 80 characters, not counting link URLs",
+          )
+          .regex(/[^.]$/, "summary must not end with a period"),
+        "summary",
+      ),
+    ).describe(
+      "One sentence stating the change from the user's point of view, of 10 to 80 characters, not counting link URLs.",
+    ),
     userStory: z
       .object({
-        role: prose(z.string().min(1)).describe("Who benefits, e.g. `workspace admin`. No leading article."),
-        goal: prose(z.string().min(1)).describe("What they want to do, starting with a verb."),
-        benefit: prose(z.string().min(1)).describe("Why it matters to them, starting with a verb."),
+        role: prose(withLinks(z.string().min(1), "userStory.role")).describe(
+          "Who benefits, e.g. `workspace admin`. No leading article.",
+        ),
+        goal: prose(withLinks(z.string().min(1), "userStory.goal")).describe(
+          "What they want to do, starting with a verb.",
+        ),
+        benefit: prose(withLinks(z.string().min(1), "userStory.benefit")).describe(
+          "Why it matters to them, starting with a verb.",
+        ),
       })
-      .describe("Rendered as: As a <role>, I want to <goal>, so that I can <benefit>."),
+      .describe(
+        "Rendered as: As a <role>, I want to <goal>, so that I can <benefit>. Inline Markdown code and links are allowed.",
+      ),
     acceptanceCriteria: z
       .array(
         prose(
-          z
-            .string()
-            .regex(
-              /^Given .+, when .+, then .+\.$/,
-              "each acceptance criterion must follow `Given ..., when ..., then ....`",
-            ),
+          withLinks(
+            z
+              .string()
+              .regex(
+                /^Given .+, when .+, then .+\.$/,
+                "each acceptance criterion must follow `Given ..., when ..., then ....`",
+              ),
+            "each acceptance criterion",
+          ),
         ),
       )
       .min(1, "include at least 1 acceptance criterion")
       .max(6, "include at most 6 acceptance criteria")
-      .describe("Testable outcomes in Given/When/Then form."),
+      .describe("Testable outcomes in Given/When/Then form. Inline Markdown code and links are allowed."),
     openQuestions: z
-      .array(prose(z.string().endsWith("?", "each open question must end with `?`")))
+      .array(prose(withLinks(z.string().endsWith("?", "each open question must end with `?`"), "each open question")))
       .max(4, "include at most 4 open questions")
       .default([])
-      .describe("Unresolved questions for the team. Omit if there are none."),
+      .describe(
+        "Unresolved questions for the team. Inline Markdown code and links are allowed. Omit if there are none.",
+      ),
   })
   .strict();
 

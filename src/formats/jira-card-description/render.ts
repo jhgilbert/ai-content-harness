@@ -6,11 +6,22 @@ export function render(data: JiraCardDescription, m: ContentBuilder<"markdown">)
 
   return m.toMarkup(
     m.document(
-      m.paragraph(m.strong(data.summary)),
-      m.paragraph(`As a ${role}, I want to ${goal}, so that I can ${benefit}.`),
+      m.paragraph(m.strong(m.inlineMarkdown(data.summary))),
+      m.paragraph(
+        "As a ",
+        m.inlineMarkdown(role),
+        ", I want to ",
+        m.inlineMarkdown(goal),
+        ", so that I can ",
+        m.inlineMarkdown(benefit),
+        ".",
+      ),
       m.heading(3, "Acceptance criteria"),
-      m.bulletList(data.acceptanceCriteria),
-      data.openQuestions.length > 0 && [m.heading(3, "Open questions"), m.bulletList(data.openQuestions)],
+      m.bulletList(data.acceptanceCriteria.map(m.inlineMarkdown)),
+      data.openQuestions.length > 0 && [
+        m.heading(3, "Open questions"),
+        m.bulletList(data.openQuestions.map(m.inlineMarkdown)),
+      ],
     ),
   );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineFormat, FormatValidationError, OUTPUT_TYPES } from "../src/define-format.ts";
 import { prose, type Style } from "../src/style.ts";
+import { allowMarkdown } from "../src/utils/inline-markdown.ts";
 
 const questions = defineFormat({
   name: "question-list",
@@ -251,6 +252,7 @@ describe("styles", () => {
   const shouting: Style = {
     name: "Calm English",
     instructions: "Don't use exclamation marks.",
+    outputTypes: ["json"],
     check: (text, label) => (text.includes("!") ? [`${label} must not contain "!"`] : []),
   };
 
@@ -259,7 +261,7 @@ describe("styles", () => {
     version: 1,
     description: "",
     outputType: "json",
-    style: shouting,
+    styles: [shouting],
     schema: z.object({
       title: prose(z.string()),
       id: z.string(),
@@ -283,8 +285,8 @@ describe("styles", () => {
   });
 
   it("states the style before the schema, and marks prose fields in the schema", () => {
-    const { instructions, jsonSchema, style } = notes.getInfo();
-    expect(style).toBe("Calm English");
+    const { instructions, jsonSchema, styles } = notes.getInfo();
+    expect(styles).toEqual(["Calm English"]);
     expect(instructions).toContain(
       '## Writing style\n\nWrite every field marked `"prose": true` in the schema in this style:\n\nDon\'t use exclamation marks.\n\n## JSON Schema',
     );
@@ -294,20 +296,141 @@ describe("styles", () => {
 
   it("leaves the writing style out of the instructions of a format without one", () => {
     expect(questions.getInfo().instructions).not.toContain("Writing style");
-    expect(questions.getInfo().style).toBeUndefined();
+    expect(questions.getInfo().styles).toEqual([]);
   });
 
-  it("requires a prose field when there's a style", () => {
+  it("lists each of several styles, and asks the AI to flag contradictions between them", () => {
+    const short: Style = { name: "Short", instructions: "Use short words.", outputTypes: ["json"], check: () => [] };
+    const combined = defineFormat({
+      name: "combined",
+      version: 1,
+      description: "",
+      outputType: "json",
+      styles: [shouting, short],
+      schema: z.object({ title: prose(z.string()) }),
+    });
+    expect(combined.getInfo().styles).toEqual(["Calm English", "Short"]);
+    expect(combined.getInfo().instructions).toContain(
+      "in all of these styles:\n\nDon't use exclamation marks.\n\nUse short words.\n\nIf any of these styles contradict each other, tell the human which rules conflict and how you resolved them.\n\n## JSON Schema",
+    );
+  });
+
+  it("only asks the AI to flag contradictions when there's more than one style", () => {
+    expect(notes.getInfo().instructions).not.toContain("contradict");
+  });
+
+  it("runs every style's checks", () => {
+    const noQuestions: Style = {
+      name: "No questions",
+      instructions: "",
+      outputTypes: ["json"],
+      check: (text, label) => (text.includes("?") ? [`${label} must not contain "?"`] : []),
+    };
+    const combined = defineFormat({
+      name: "combined",
+      version: 1,
+      description: "",
+      outputType: "json",
+      styles: [shouting, noQuestions],
+      schema: z.object({ title: prose(z.string()) }),
+    });
+    expect(combined.validateJson({ title: "What?!" })).toMatchObject({
+      issues: [{ message: 'title must not contain "!"' }, { message: 'title must not contain "?"' }],
+    });
+  });
+
+  it("rejects a style that doesn't work with the format's output type", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "plaintext",
+        styles: [shouting],
+        schema: z.object({ title: prose(z.string()) }),
+        render: (data) => data.title,
+      }),
+    ).toThrow('Format "bad" has outputType "plaintext", but the style "Calm English" only works with json');
+  });
+
+  describe("in a format whose output allows Markdown", () => {
+    const linksNeeded: Style = {
+      name: "Linked",
+      instructions: "Link to sources.",
+      outputTypes: ["markdown"],
+      requiresFormatting: ["link"],
+      check: () => [],
+    };
+    const markdownFormat = (styles: Style[], title: z.ZodString) =>
+      defineFormat({
+        name: "page",
+        version: 1,
+        description: "",
+        outputType: "markdown",
+        styles,
+        schema: z.object({ title }),
+        render: (data, m) => m.toMarkup(m.paragraph(m.inlineMarkdown(data.title))),
+      });
+
+    it("requires each prose field to allow inline Markdown", () => {
+      expect(() => markdownFormat([linksNeeded], prose(z.string()))).toThrow(
+        'Format "page" has outputType "markdown", but its prose field title doesn\'t allow inline Markdown. Wrap it in allowMarkdown().',
+      );
+    });
+
+    it("requires each prose field to allow the formatting its styles need", () => {
+      expect(() => markdownFormat([linksNeeded], prose(allowMarkdown(z.string(), "title", ["code"])))).toThrow(
+        'Format "page" uses the style "Linked", which needs link formatting, but its prose field title doesn\'t allow it',
+      );
+    });
+
+    it("validates the Markdown, and marks what's allowed in the JSON Schema", () => {
+      const page = markdownFormat(
+        [linksNeeded],
+        prose(allowMarkdown(z.string(), "title", ["link"])).describe("A title."),
+      );
+      expect(page.getInfo().jsonSchema).toMatchObject({
+        properties: { title: { prose: true, formatting: ["link"], description: "A title." } },
+      });
+      expect(page.validateJson({ title: "See [the docs](https://example.com)" }).success).toBe(true);
+      expect(page.validateJson({ title: "A **bold** title" })).toMatchObject({
+        issues: [{ path: "title", message: "title must not use strong formatting (allowed: link)" }],
+      });
+    });
+
+    it("keeps both marks in either order", () => {
+      const inner = prose(allowMarkdown(z.string(), "title", ["link"]));
+      const outer = allowMarkdown(prose(z.string()), "title", ["link"]);
+      for (const title of [inner, outer]) {
+        expect(z.globalRegistry.get(title)).toMatchObject({ prose: true, formatting: ["link"] });
+      }
+    });
+  });
+
+  it("rejects the same style twice", () => {
     expect(() =>
       defineFormat({
         name: "bad",
         version: 1,
         description: "",
         outputType: "json",
-        style: shouting,
+        styles: [shouting, shouting],
+        schema: z.object({ title: prose(z.string()) }),
+      }),
+    ).toThrow('Format "bad" has the style "Calm English" more than once');
+  });
+
+  it("requires a prose field when there are styles", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "json",
+        styles: [shouting],
         schema: z.object({}),
       }),
-    ).toThrow('Format "bad" has a style, but no fields marked with prose()');
+    ).toThrow('Format "bad" has styles, but no fields marked with prose()');
   });
 
   it("requires a style when there's a prose field", () => {
@@ -319,7 +442,7 @@ describe("styles", () => {
         outputType: "json",
         schema: z.object({ title: prose(z.string()) }),
       }),
-    ).toThrow('Format "bad" marks fields with prose(), but has no style');
+    ).toThrow('Format "bad" marks fields with prose(), but has no styles');
   });
 
   it("rejects a prose field inside a union, whose path depends on the data", () => {
@@ -329,7 +452,7 @@ describe("styles", () => {
         version: 1,
         description: "",
         outputType: "json",
-        style: shouting,
+        styles: [shouting],
         schema: z.object({ items: z.array(z.union([prose(z.string()), z.number()])) }),
       }),
     ).toThrow("A prose() field at items[*] is inside a union");

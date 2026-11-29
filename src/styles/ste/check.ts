@@ -1,4 +1,5 @@
 import type { Style } from "../../style.ts";
+import { URL_PATTERN, withoutLinkDestinations } from "../../utils/links.ts";
 
 /** The longest sentence ASD-STE100 allows in a procedure. `ai-instructions.md` states it too. */
 export const MAX_SENTENCE_WORDS = 20;
@@ -23,9 +24,12 @@ const NON_STE_WORDS: [RegExp, string][] = [
 /**
  * Checks sentence length and a few common non-STE words. The active voice and
  * the full dictionary can't be checked reliably, so they're in
- * `ai-instructions.md` only.
+ * `ai-instructions.md` only. URLs aren't prose, so they're skipped, but a
+ * link's text is checked.
  */
-export const check: Style["check"] = (text, label) => {
+export const check: Style["check"] = (input, label) => {
+  // Each bare URL still counts as one word of its sentence.
+  const text = withoutLinkDestinations(input).replace(URL_PATTERN, "URL");
   const messages: string[] = [];
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
     const words = sentence.split(/\s+/).filter(Boolean).length;

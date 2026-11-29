@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readableLinks } from "../src/styles/readable-links/index.ts";
 import { MAX_SENTENCE_WORDS } from "../src/styles/ste/check.ts";
 import { ste } from "../src/styles/ste/index.ts";
 
@@ -35,12 +36,47 @@ describe("ste", () => {
       expect(ste.check(text, "goal")).toEqual([]);
     },
   );
+
+  it.each([
+    "See [the docs](https://example.com/ensure-access-prior-to-login).",
+    "See https://example.com/utilize-the-export.",
+  ])("ignores the URL in %j", (text) => {
+    expect(ste.check(text, "goal")).toEqual([]);
+  });
+
+  it("checks a link's text", () => {
+    expect(ste.check("See [how to utilize the export](https://example.com).", "goal")).toEqual([
+      `goal uses "utilize", which isn't Simplified Technical English. Use "use" instead.`,
+    ]);
+  });
+});
+
+describe("readableLinks", () => {
+  it.each([
+    ["See https://docs.datadoghq.com for details.", "https://docs.datadoghq.com"],
+    ["See www.datadoghq.com.", "www.datadoghq.com"],
+    ["See [https://docs.datadoghq.com](https://docs.datadoghq.com).", "https://docs.datadoghq.com"],
+  ])("rejects the URL in %j", (text, url) => {
+    expect(readableLinks.check(text, "goal")).toEqual([
+      `goal shows the URL "${url}". Name the page in plain words, like "the Datadog docs", and link those words to the URL if the field allows links.`,
+    ]);
+  });
+
+  it("accepts a URL as a link's destination", () => {
+    expect(readableLinks.check("See [the Datadog docs](https://docs.datadoghq.com).", "goal")).toEqual([]);
+  });
+
+  it.each(["here", "Click here", "this link"])("rejects the vague link text %j", (linkText) => {
+    expect(readableLinks.check(`See [${linkText}](https://docs.datadoghq.com).`, "goal")).toEqual([
+      `goal has a link with the text "${linkText}". Make the link text say where the link goes.`,
+    ]);
+  });
+});
+
+it.each([ste, readableLinks])("names its standard in its instructions", (style) => {
+  expect(style.instructions.toLowerCase()).toContain(style.name.toLowerCase());
 });
 
 it("states the sentence limit that it checks in its instructions", () => {
   expect(ste.instructions).toContain(`Keep each sentence to ${MAX_SENTENCE_WORDS} words or fewer.`);
-});
-
-it("names its standard in its instructions", () => {
-  expect(ste.instructions).toContain(ste.name);
 });

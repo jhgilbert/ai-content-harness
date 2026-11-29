@@ -1,4 +1,5 @@
 import { defineFormat } from "../../define-format.ts";
+import { readableLinks } from "../../styles/readable-links/index.ts";
 import { ste } from "../../styles/ste/index.ts";
 import { example } from "./example.ts";
 import { render } from "./render.ts";
@@ -12,7 +13,7 @@ export const jiraCardDescription = defineFormat({
   outputType: "markdown",
   schema: JiraCardDescriptionSchema,
   example,
-  style: ste,
+  styles: [ste, readableLinks],
   render,
 });
 
