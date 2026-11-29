@@ -193,4 +193,4 @@ if (result.success) {
 
 ## License
 
-[MIT](./LICENSE)
+[MIT-0](./LICENSE)

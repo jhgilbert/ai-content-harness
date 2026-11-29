@@ -86,16 +86,14 @@ describe.each(formats)("standalone $name", (format) => {
     expect(bundles.get(format.name)!.split("\n")).toContain(`// Version: ${format.version}`);
   });
 
-  it("states its copyright and license in the comment", () => {
-    const copyright = licenseText(".")
-      .split("\n")
-      .find((line) => line.startsWith("Copyright"));
-    expect(bundles.get(format.name)!.split("\n")).toContain(`// ${copyright}. MIT License.`);
+  it("leaves out the project's license, since MIT-0 doesn't require attribution", () => {
+    const code = bundles.get(format.name)!;
+    expect(code).not.toContain(licenseText("."));
+    expect(code).not.toContain("ai-content-harness");
   });
 
-  it("includes the full license of the project and of each bundled package", () => {
+  it("includes the full license of each bundled package", () => {
     const code = bundles.get(format.name)!;
-    expect(code).toContain(licenseText("."));
     for (const name of BUNDLED_PACKAGES[format.name]!) {
       expect(code, name).toContain(licenseText(join("node_modules", name)));
     }

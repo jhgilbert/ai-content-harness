@@ -32,7 +32,7 @@
     "validation",
     "structured-output"
   ],
-  "license": "MIT",
+  "license": "MIT-0",
   "engines": {
     "node": ">=22.18"
   },

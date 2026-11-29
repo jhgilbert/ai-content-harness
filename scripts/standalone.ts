@@ -33,8 +33,7 @@ export async function bundleStandalone(format: Format): Promise<string> {
   const comment = [
     ...standaloneUsage(format, fileName).split("\n"),
     "",
-    `${copyrightLine()}. MIT License.`,
-    "The full license, and the licenses of the packages bundled here, are at the end of this file.",
+    "The licenses of the packages bundled here are at the end of this file.",
   ];
   const banner = ["#!/usr/bin/env node", ...comment.map((line) => `// ${line}`.trimEnd())].join("\n");
 
@@ -59,15 +58,6 @@ export async function bundleStandalone(format: Format): Promise<string> {
   }
 }
 
-/** The `Copyright (c) ...` line from the project's LICENSE. */
-function copyrightLine(): string {
-  const line = readLicense(root)
-    .split("\n")
-    .find((text) => text.startsWith("Copyright"));
-  if (!line) throw new Error("LICENSE has no Copyright line");
-  return line;
-}
-
 function readLicense(dir: string): string {
   const file = readdirSync(dir).find((name) => /^licen[cs]e(\.|$)/i.test(name));
   if (!file) throw new Error(`${dir} has no LICENSE file, so its license can't be included in the standalone scripts`);
@@ -84,9 +74,9 @@ function packageDir(moduleId: string): string | undefined {
 }
 
 /**
- * A comment with the full license of this project and of each package in the
- * bundle. MIT and ISC require the notice to travel with every copy, and the
- * scripts are meant to be copied on their own.
+ * A comment with the full license of each package in the bundle. MIT and ISC
+ * require the notice to travel with every copy, and the scripts are meant to be
+ * copied on their own. This project's MIT-0 license doesn't, so it's left out.
  */
 function licenseNotice(moduleIds: string[]): string {
   const dirs = [...new Set(moduleIds.map(packageDir).filter((dir) => dir !== undefined))];
@@ -96,9 +86,7 @@ function licenseNotice(moduleIds: string[]): string {
       return { title: `${name} ${version}`, license: readLicense(dir) };
     })
     .sort((a, b) => a.title.localeCompare(b.title));
-  const sections = [{ title: "ai-content-harness", license: readLicense(root) }, ...packages].map(
-    ({ title, license }) => `${title}\n\n${license}`,
-  );
+  const sections = packages.map(({ title, license }) => `${title}\n\n${license}`);
   // A `*/` in a license would end the comment early.
   return `\n/*\nLicenses\n\n${sections.join("\n\n---\n\n").replaceAll("*/", "* /")}\n*/\n`;
 }
