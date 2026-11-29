@@ -1,8 +1,8 @@
 # ai-content-harness
 
-AI content is often too dense to skim easily. This package provides a harness that forces AI content to adhere to granular requirements for format, brevity, and so on.
+AI content is often too dense, even when the prompt encourages simplicty and brevity. This package provides a harness that forces AI content to adhere to granular requirements for content length and format.
 
-For example, you could enforce the following:
+For example, you could programmatically enforce the following:
 
 - The summary cannot exceed 150 characters.
 - Every bullet in the "Open decisions" section should end with a question mark.
