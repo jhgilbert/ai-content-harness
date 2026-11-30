@@ -322,7 +322,11 @@ export function inlineMarkdownProblems(source: string, allowed: readonly InlineF
   return [...problems];
 }
 
-function parseInline(source: string): Node[] | undefined {
+/**
+ * Parses one line of inline Markdown into nodes, the same way rendering does,
+ * or returns `undefined` if `source` isn't a single paragraph.
+ */
+export function parseInline(source: string): Node[] | undefined {
   const [block, ...rest] = Markdoc.parse(source).children;
   if (!block || rest.length > 0 || block.type !== "paragraph") return undefined;
   return block.children[0]?.children ?? [];

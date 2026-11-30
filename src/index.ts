@@ -16,4 +16,4 @@ export {
 } from "./formats/index.ts";
 export { prose, type Style } from "./style.ts";
 export { readableLinks } from "./styles/readable-links/index.ts";
-export { ste } from "./styles/ste/index.ts";
+export { simplifiedTechnicalEnglish } from "./styles/simplified-technical-english/index.ts";

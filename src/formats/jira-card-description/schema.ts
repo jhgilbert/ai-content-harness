@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { prose } from "../../style.ts";
-import { allowMarkdown } from "../../utils/inline-markdown.ts";
-import { withoutLinkDestinations } from "../../utils/links.ts";
+import { allowMarkdown, visibleText } from "../../utils/inline-markdown.ts";
 
 /** Every prose field allows links, so the readable links style can always ask for one. */
 const withLinks = (schema: z.ZodString, label: string) => allowMarkdown(schema, label, ["code", "link"]);
@@ -15,11 +14,11 @@ export const JiraCardDescriptionSchema = z
           .string()
           // Measures what the reader sees, so a link's URL doesn't count toward the limit.
           .refine(
-            (text) => withoutLinkDestinations(text).length >= 10,
+            (text) => visibleText(text).length >= 10,
             "summary must be at least 10 characters, not counting link URLs",
           )
           .refine(
-            (text) => withoutLinkDestinations(text).length <= 80,
+            (text) => visibleText(text).length <= 80,
             "summary must be at most 80 characters, not counting link URLs",
           )
           .regex(/[^.]$/, "summary must not end with a period"),

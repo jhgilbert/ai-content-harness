@@ -7,7 +7,7 @@ Each format in `src/formats/` is a Zod schema plus a renderer. AI writes a JSON 
 ```sh
 npm test                 # vitest
 npm run typecheck
-npm run build            # emits dist/, including dist/standalone/
+npm run build            # clears and emits dist/, including dist/standalone/
 npm run versions:record  # mark the current format versions as released
 npm run cli -- list      # run the CLI from source (Node >= 22.18)
 npx prettier --check .   # formatting
@@ -37,12 +37,12 @@ In `html` mode, `m.toMarkup` renders the document as HTML with Markdoc. Built-in
 
 ## Writing styles
 
-A style is a writing standard that more than one format can use, like Simplified Technical English in [`src/styles/ste`](./src/styles/ste/). A format can combine styles, so keep each style to one concern, like [`readable-links`](./src/styles/readable-links/), which only covers links. Each style lives in its own folder, with one file per piece:
+A style is a writing standard that more than one format can use, like Simplified Technical English in [`src/styles/simplified-technical-english`](./src/styles/simplified-technical-english/). A format can combine styles, so keep each style to one concern, like [`readable-links`](./src/styles/readable-links/), which only covers links. Each style lives in its own folder, with one file per piece:
 
 ```
 src/styles/<name>/
   ai-instructions.md  # names the standard, then lists its rules, including ones that can't be checked
-  check.ts            # check(text, label), which returns a message for each rule the text breaks
+  check.ts            # check({ text, label, outputType }), which returns a message for each rule the text breaks
   index.ts            # connects the pieces into a `Style`
 ```
 
@@ -50,7 +50,7 @@ Write each message from `check` so it starts with `label` and tells the AI what 
 
 `index.ts` reads the instructions with `readText(new URL("./ai-instructions.md", import.meta.url))`. Use exactly that form: the standalone build inlines the file's contents in its place, and fails on any other form.
 
-To apply styles, pass them to `defineFormat({ styles: [ste, readableLinks] })`, and wrap each prose field in `prose()`, like `prose(z.string().min(1))`. Fields that aren't prose, such as names, IDs, or versions, stay unmarked, so the styles don't reject them. The styles then:
+To apply styles, pass them to `defineFormat({ styles: [simplifiedTechnicalEnglish, readableLinks] })`, and wrap each prose field in `prose()`, like `prose(z.string().min(1))`. Fields that aren't prose, such as names, IDs, or versions, stay unmarked, so the styles don't reject them. The styles then:
 
 - add a "Writing style" section to `getInfo().instructions`, with each style's instructions. With more than one style, the section also tells the AI to flag any rules that contradict each other.
 - mark each prose field with `"prose": true` in the JSON Schema

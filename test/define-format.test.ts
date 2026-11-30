@@ -253,7 +253,7 @@ describe("styles", () => {
     name: "Calm English",
     instructions: "Don't use exclamation marks.",
     outputTypes: ["json"],
-    check: (text, label) => (text.includes("!") ? [`${label} must not contain "!"`] : []),
+    check: ({ text, label }) => (text.includes("!") ? [`${label} must not contain "!"`] : []),
   };
 
   const notes = defineFormat({
@@ -324,7 +324,7 @@ describe("styles", () => {
       name: "No questions",
       instructions: "",
       outputTypes: ["json"],
-      check: (text, label) => (text.includes("?") ? [`${label} must not contain "?"`] : []),
+      check: ({ text, label }) => (text.includes("?") ? [`${label} must not contain "?"`] : []),
     };
     const combined = defineFormat({
       name: "combined",

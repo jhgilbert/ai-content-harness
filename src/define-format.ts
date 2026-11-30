@@ -8,7 +8,7 @@ export const OUTPUT_TYPES = ["plaintext", "markdown", "html", "markdoc", "json"]
 export type OutputType = (typeof OUTPUT_TYPES)[number];
 
 /** The output types whose prose fields must allow inline Markdown. */
-const MARKDOWN_OUTPUT_TYPES: readonly OutputType[] = ["markdown", "markdoc", "html"];
+export const MARKDOWN_OUTPUT_TYPES: readonly OutputType[] = ["markdown", "markdoc", "html"];
 
 interface FormatDefinitionBase<S extends z.ZodType> {
   /** Kebab-case identifier, e.g. `jira-card-description`. */
@@ -169,7 +169,8 @@ export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
     styles.length > 0
       ? definition.schema.superRefine((data, ctx) => {
           for (const { path, text } of prose.flatMap((field) => proseValues(data, field.path))) {
-            for (const message of styles.flatMap((style) => style.check(text, issueLabel(path)))) {
+            const input = { text, label: issueLabel(path), outputType };
+            for (const message of styles.flatMap((style) => style.check(input))) {
               ctx.addIssue({ code: "custom", message, path });
             }
           }

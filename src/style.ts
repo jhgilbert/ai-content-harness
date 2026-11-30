@@ -22,11 +22,18 @@ export interface Style {
    * style that asks for links. Omit if the style needs none.
    */
   requiresFormatting?: readonly InlineFormatting[];
-  /**
-   * The messages for each rule that `text` breaks, or none. `label` names the
-   * field, like `userStory.goal`, so each message can start with it.
-   */
-  check(text: string, label: string): string[];
+  /** The messages for each rule that the prose field breaks, or none. */
+  check(input: StyleCheckInput): string[];
+}
+
+/** One prose field for a style to check. */
+export interface StyleCheckInput {
+  /** The field's value. */
+  text: string;
+  /** Names the field, like `userStory.goal`, so each message can start with it. */
+  label: string;
+  /** The format's output type, so a style that allows more than one can tell whether `text` is inline Markdown. */
+  outputType: OutputType;
 }
 
 /**
