@@ -1,6 +1,8 @@
 # ai-content-harness
 
-AI content is often too dense, even when the prompt encourages simplicty and brevity. This package provides a harness that forces AI content to adhere to granular requirements for content length and format.
+When generating content, AI can ignore instructions or apply them incorrectly. For example, technical content is often too dense for comfortable human consumption, even when the prompt requested simplicity. Other errors are much less frequent, but still possible: In a test where AI was asked to write 1000 haikus, it counted syllables incorrectly 0.4% of the time.
+
+This package provides a harness that forces AI content to adhere to granular requirements for content length and format.
 
 For example, you could programmatically enforce the following:
 
