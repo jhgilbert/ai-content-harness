@@ -65,7 +65,7 @@ Each style lists the output types it makes sense for in `outputTypes`. For examp
 - has a prose field that doesn't allow the formatting a style requires
 - has styles but no prose fields, or prose fields but no styles
 - has the same style twice
-- has a prose field inside a union, record, or similar schema, since its path would depend on the data. Mark prose only inside objects, arrays, and wrappers like `.optional()`.
+- has a prose field inside a record or similar schema, or inside a union whose options have prose at different paths, since its path would depend on the data. Mark prose only inside objects, arrays, wrappers like `.optional()`, and unions whose options all have it at the same paths, like a `reason` field that every option of a discriminated union shares.
 
 Guidance for a single format, such as the haiku's choice of punctuation, belongs in that format's `.describe()`, not in a style.
 
@@ -93,6 +93,7 @@ Don't run Prettier on `test/format-snapshots/`. Snapshots must match the rendere
 - Name Zod schema constants with a `Schema` suffix, like `PersonSchema`, not `person`.
 - Give every check a custom message. The message is the feedback the AI reads when it retries.
 - Use `.describe()` for intent, including rules Zod can't express in JSON Schema (`.refine()` checks don't appear there).
+- In a field that allows inline Markdown, check what the reader sees, not the Markdown syntax. Measure length with `visibleText()`, and check punctuation with `.refine(visibleTextMatches(/\?$/), ...)` instead of `.regex()`, so the `)` that ends a link can't decide the rule. Both are in [`src/utils/inline-markdown.ts`](./src/utils/inline-markdown.ts).
 
 ## Standalone scripts
 

@@ -1,4 +1,5 @@
 import { defineFormat } from "../../define-format.ts";
+import { simplifiedTechnicalEnglish } from "../../styles/simplified-technical-english/index.ts";
 import { example } from "./example.ts";
 import { render } from "./render.ts";
 import { JsPackageMigrationGuideSchema } from "./schema.ts";
@@ -10,6 +11,7 @@ export const jsPackageMigrationGuide = defineFormat({
   outputType: "markdoc",
   schema: JsPackageMigrationGuideSchema,
   example,
+  styles: [simplifiedTechnicalEnglish],
   render,
 });
 

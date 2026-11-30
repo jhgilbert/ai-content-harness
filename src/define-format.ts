@@ -164,11 +164,13 @@ export function defineFormat<S extends z.ZodType, Tags extends HtmlTags = {}>(
   if (duplicate) {
     throw new Error(`Format "${name}" has the style "${duplicate.name}" more than once`);
   }
+  // A union lists its paths once for each option, so check each path once.
+  const prosePaths = [...new Map(prose.map((field) => [prosePathText(field.path), field.path])).values()];
   // The styles' checks are part of the schema, so anyone who uses `format.schema` directly gets them too.
   const schema =
     styles.length > 0
       ? definition.schema.superRefine((data, ctx) => {
-          for (const { path, text } of prose.flatMap((field) => proseValues(data, field.path))) {
+          for (const { path, text } of prosePaths.flatMap((pattern) => proseValues(data, pattern))) {
             const input = { text, label: issueLabel(path), outputType };
             for (const message of styles.flatMap((style) => style.check(input))) {
               ctx.addIssue({ code: "custom", message, path });
@@ -333,9 +335,11 @@ interface ProseField {
 
 /**
  * The paths to every field marked with `prose()`. Objects, arrays, and wrappers
- * like `.optional()` and `.default()` are followed. A union, record, or other
+ * like `.optional()` and `.default()` are followed, and so is a union whose
+ * options all have prose at the same paths. Any other union, record, or other
  * schema could hold a prose field at a path that depends on the data, so a mark
- * inside one throws, rather than leaving the field unchecked.
+ * inside one throws, rather than leaving the field unchecked. A union's paths
+ * appear once for each option, so each option's schema is checked.
  */
 function proseFields(schema: z.ZodType, path: ProsePath = []): ProseField[] {
   if (isProse(schema)) return [{ path, schema }];
@@ -345,9 +349,14 @@ function proseFields(schema: z.ZodType, path: ProsePath = []): ProseField[] {
   }
   if (schema instanceof z.ZodArray) return proseFields(schema.element as z.ZodType, [...path, "*"]);
   if ("innerType" in def) return proseFields(def.innerType as z.ZodType, path);
+  if (schema instanceof z.ZodUnion) {
+    const byOption = schema.options.map((option) => proseFields(option as z.ZodType, path));
+    const pathsOf = (fields: ProseField[]) => fields.map((field) => prosePathText(field.path)).join(", ");
+    if (byOption.every((fields) => pathsOf(fields) === pathsOf(byOption[0]!))) return byOption.flat();
+  }
   if (containsProse(def)) {
     throw new Error(
-      `A prose() field at ${prosePathText(path)} is inside a ${def.type}, where its path can't be found. Mark prose only inside objects and arrays.`,
+      `A prose() field at ${prosePathText(path)} is inside a ${def.type}, where its path can't be found. Mark prose only inside objects and arrays, or at the same paths in every option of a union.`,
     );
   }
   return [];

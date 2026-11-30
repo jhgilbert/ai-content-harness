@@ -50,3 +50,11 @@ export function visibleText(source: string, code?: (content: string) => string):
   const nodes = parseInline(source);
   return nodes ? textOf(nodes, code) : source;
 }
+
+/**
+ * For `.refine()`: whether the text a reader sees in `source` matches
+ * `pattern`, so Markdown syntax, like the `)` that ends a link, can't decide a
+ * punctuation rule. Unlike `.regex()`, the pattern doesn't appear in the JSON
+ * Schema, so state the rule in `.describe()` if the AI needs it up front.
+ */
+export const visibleTextMatches = (pattern: RegExp) => (source: string) => pattern.test(visibleText(source));

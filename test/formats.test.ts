@@ -270,9 +270,66 @@ describe("jira-card-description", () => {
     });
     expect(jiraCardDescription.getInfo().instructions).toContain("## Writing style");
   });
+
+  describe("checks punctuation on the text a reader sees, not on Markdown syntax", () => {
+    const issuePaths = (patch: object) => {
+      const result = jiraCardDescription.validateJson({ ...example, ...patch });
+      return result.success ? [] : result.issues.map((issue) => issue.path);
+    };
+
+    it("accepts an open question whose `?` is in a link's text", () => {
+      expect(issuePaths({ openQuestions: ["Should we link to [the FAQ?](https://example.com/faq)"] })).toEqual([]);
+    });
+
+    it("rejects a summary whose final period is in a link's text", () => {
+      expect(issuePaths({ summary: "Export members as in [the spec v1.](https://example.com)" })).toEqual(["summary"]);
+    });
+
+    it("accepts an acceptance criterion whose final period is in a link's text", () => {
+      const criterion = "Given an admin, when they export, then the file matches [the spec v1.](https://example.com)";
+      expect(issuePaths({ acceptanceCriteria: [criterion] })).toEqual([]);
+    });
+
+    it("states the acceptance criteria pattern in the schema, since a refine check doesn't appear there", () => {
+      expect(JSON.stringify(jiraCardDescription.getInfo().jsonSchema)).toContain("Given ..., when ..., then ....");
+    });
+  });
 });
 
 describe("js-package-migration-guide", () => {
+  it("states its style in the instructions", () => {
+    expect(jsPackageMigrationGuide.getInfo()).toMatchObject({ styles: ["ASD-STE100 Simplified Technical English"] });
+    expect(jsPackageMigrationGuide.getInfo().instructions).toContain("## Writing style");
+  });
+
+  it("checks table descriptions with Simplified Technical English, and allows links in them", () => {
+    const whatsNew = [
+      {
+        id: "a",
+        name: "Zod Mini",
+        description: "Published at `zod/mini`, see [the Zod Mini docs](https://zod.dev/mini)",
+      },
+      { id: "b", name: "Metadata", description: "Registries in order to attach data to schemas" },
+    ];
+    expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew, codeExamples: [] })).toMatchObject({
+      success: false,
+      issues: [
+        {
+          path: "whatsNew[1].description",
+          message: `each whatsNew description uses "in order to", which isn't Simplified Technical English. Use "to" instead.`,
+        },
+      ],
+    });
+  });
+
+  it("allows only code in table names", () => {
+    const whatsNew = [{ id: "a", name: "[Zod Mini](https://zod.dev/mini)", description: "A tree-shakable API" }];
+    expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew, codeExamples: [] })).toMatchObject({
+      success: false,
+      issues: [{ path: "whatsNew[0].name" }],
+    });
+  });
+
   it.each(["2.0.0", "3.0.0-beta.1", "1.4.2+build.7"])("accepts version %s", (version) => {
     const prerequisites = {};
     expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, version, prerequisites })).toMatchObject({
@@ -527,6 +584,37 @@ describe("js-package-migration-guide code examples", () => {
     expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, codeExamples })).toMatchObject({
       success: false,
       issues: [{ path: "codeExamples", message: "include at most 12 codeExamples" }],
+    });
+  });
+
+  it.each([replace, update])("checks the reason with Simplified Technical English, whatever the action", (example) => {
+    const result = validate({ ...example, reason: "Utilize `z.enum()`, since `z.nativeEnum()` is deprecated." });
+    expect(result).toMatchObject({
+      success: false,
+      issues: [
+        {
+          path: "codeExamples[0].reason",
+          message: `each codeExamples reason uses "Utilize", which isn't Simplified Technical English. Use "use" instead.`,
+        },
+      ],
+    });
+  });
+
+  it("allows a link in the reason, and doesn't count its URL toward the limit", () => {
+    const reason = `\`z.enum()\` now accepts [enum-like objects](https://zod.dev/api?id=enums${"#x".repeat(60)}).`;
+    expect(render({ ...replace, reason })).toContain("[enum-like objects](https://zod.dev/api?id=enums");
+  });
+
+  it("accepts a reason whose final period is in a link's text", () => {
+    const reason = "`z.enum()` now accepts [enum-like objects, as in TypeScript.](https://zod.dev/api)";
+    expect(validate({ ...replace, reason })).toMatchObject({ success: true });
+  });
+
+  it("rejects a table description whose final period is in a link's text", () => {
+    const whatsNew = [{ id: "a", name: "Zod Mini", description: "See [the Zod Mini docs.](https://zod.dev/mini)" }];
+    expect(jsPackageMigrationGuide.validateJson({ ...migrationExample, whatsNew, codeExamples: [] })).toMatchObject({
+      success: false,
+      issues: [{ path: "whatsNew[0].description", message: "each whatsNew description must not end with a period" }],
     });
   });
 });

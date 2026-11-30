@@ -457,4 +457,68 @@ describe("styles", () => {
       }),
     ).toThrow("A prose() field at items[*] is inside a union");
   });
+
+  it("rejects a union whose options have prose at different paths", () => {
+    expect(() =>
+      defineFormat({
+        name: "bad",
+        version: 1,
+        description: "",
+        outputType: "json",
+        styles: [shouting],
+        schema: z.discriminatedUnion("kind", [
+          z.object({ kind: z.literal("a"), title: prose(z.string()) }),
+          z.object({ kind: z.literal("b"), body: prose(z.string()) }),
+        ]),
+      }),
+    ).toThrow("A prose() field at the root is inside a union");
+  });
+
+  describe("a union whose options have prose at the same paths", () => {
+    const format = defineFormat({
+      name: "notes",
+      version: 1,
+      description: "",
+      outputType: "json",
+      styles: [shouting],
+      schema: z.object({
+        notes: z.array(
+          z.discriminatedUnion("kind", [
+            z.object({ kind: z.literal("tip"), text: prose(z.string()) }),
+            z.object({ kind: z.literal("warning"), text: prose(z.string()), severity: z.number() }),
+          ]),
+        ),
+      }),
+    });
+
+    it("checks the prose in every option, once", () => {
+      const result = format.validateJson({
+        notes: [
+          { kind: "tip", text: "Fine" },
+          { kind: "warning", text: "Stop!", severity: 2 },
+        ],
+      });
+      expect(result).toMatchObject({ success: false });
+      expect(result.success ? [] : result.issues).toEqual([
+        { path: "notes[1].text", message: 'each notes text must not contain "!"' },
+      ]);
+    });
+
+    it("rejects an option whose prose doesn't allow inline Markdown, in a Markdown format", () => {
+      expect(() =>
+        defineFormat({
+          name: "bad",
+          version: 1,
+          description: "",
+          outputType: "markdown",
+          render: () => "",
+          styles: [{ ...shouting, outputTypes: ["markdown"] }],
+          schema: z.discriminatedUnion("kind", [
+            z.object({ kind: z.literal("a"), text: prose(allowMarkdown(z.string(), "text", ["code"])) }),
+            z.object({ kind: z.literal("b"), text: prose(z.string()) }),
+          ]),
+        }),
+      ).toThrow("its prose field text doesn't allow inline Markdown");
+    });
+  });
 });

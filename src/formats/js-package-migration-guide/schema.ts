@@ -1,23 +1,26 @@
 import semver from "semver";
 import { z } from "zod";
-import { inlineMarkdownProblems } from "../../content-builder.ts";
+import { prose } from "../../style.ts";
+import { allowMarkdown, visibleText, visibleTextMatches } from "../../utils/inline-markdown.ts";
 
 // The official pattern from https://semver.org, without the leading `v`.
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
-/** One line of inline Markdown for a table cell, where only inline code is allowed. */
+/**
+ * One line of inline Markdown for a table cell. A name allows only inline code,
+ * and a description is prose, which allows links too.
+ */
 const tableCell = (label: string, maxLength: number) =>
   z
     .string({ error: `${label} is required and must be a string` })
     .min(1, `${label} must not be empty`)
-    .max(maxLength, `${label} must be at most ${maxLength} characters`)
-    .regex(/[^.]$/, `${label} must not end with a period`)
-    .superRefine((cell, ctx) => {
-      for (const problem of inlineMarkdownProblems(cell)) {
-        ctx.addIssue({ code: "custom", message: `${label} ${problem}` });
-      }
-    });
+    // Measures what the reader sees, so a link's URL doesn't count toward the limit.
+    .refine(
+      (cell) => visibleText(cell).length <= maxLength,
+      `${label} must be at most ${maxLength} characters, not counting link URLs`,
+    )
+    .refine(visibleTextMatches(/[^.]$/), `${label} must not end with a period`);
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -31,12 +34,12 @@ const tableRow = (field: string) =>
         .describe(
           "A kebab-case ID for the change, like `native-enum`, unique across whatsNew and breakingChanges. codeExamples refer to it. Not rendered.",
         ),
-      name: tableCell(`each ${field} name`, 50).describe(
+      name: allowMarkdown(tableCell(`each ${field} name`, 50), `each ${field} name`, ["code"]).describe(
         "A short name for the change, like `Zod Mini` or `z.record()`.",
       ),
-      description: tableCell(`each ${field} description`, 100).describe(
-        "What changed, as a sentence fragment with no trailing period.",
-      ),
+      description: prose(
+        allowMarkdown(tableCell(`each ${field} description`, 100), `each ${field} description`, ["code", "link"]),
+      ).describe("What changed, as a sentence fragment with no trailing period."),
     })
     .strict();
 
@@ -57,23 +60,27 @@ const apiName = (label: string) =>
 const MAX_REASON_LENGTH = 150;
 const MAX_CODE_LINES = 15;
 
-const ReasonSchema = z
-  .string({ error: "each codeExamples reason is required and must be a string" })
-  .max(MAX_REASON_LENGTH, `each codeExamples reason must be at most ${MAX_REASON_LENGTH} characters`)
-  .regex(/\.$/, "each codeExamples reason must end with a period")
-  // Code like `z.string().email()` contains periods, so ignore code spans.
-  .refine(
-    (sentence) => !/[.!?]\s/.test(sentence.replace(/`[^`]*`/g, "code")),
-    "each codeExamples reason must be one sentence",
-  )
-  .superRefine((sentence, ctx) => {
-    for (const problem of inlineMarkdownProblems(sentence)) {
-      ctx.addIssue({ code: "custom", message: `each codeExamples reason ${problem}` });
-    }
-  })
-  .describe(
-    "One sentence explaining why the code changes, like `` `z.enum()` now accepts enum-like objects, so `z.nativeEnum()` is deprecated. ``. Wrap code in backticks and use no other formatting.",
-  );
+const ReasonSchema = prose(
+  allowMarkdown(
+    z
+      .string({ error: "each codeExamples reason is required and must be a string" })
+      // Measures what the reader sees, so a link's URL doesn't count toward the limit.
+      .refine(
+        (sentence) => visibleText(sentence).length <= MAX_REASON_LENGTH,
+        `each codeExamples reason must be at most ${MAX_REASON_LENGTH} characters, not counting link URLs`,
+      )
+      .refine(visibleTextMatches(/\.$/), "each codeExamples reason must end with a period")
+      // Code like `z.string().email()` contains periods, so ignore code spans.
+      .refine(
+        (sentence) => !/[.!?]\s/.test(visibleText(sentence, () => "code")),
+        "each codeExamples reason must be one sentence",
+      ),
+    "each codeExamples reason",
+    ["code", "link"],
+  ),
+).describe(
+  "One sentence explaining why the code changes, like `` `z.enum()` now accepts enum-like objects, so `z.nativeEnum()` is deprecated. ``. Wrap code in backticks, and link plain words to a page if it helps. Use no other formatting.",
+);
 
 const codeSnippet = (label: string) =>
   z
@@ -199,7 +206,7 @@ const GuideSchema = z
       .array(tableRow("whatsNew"))
       .min(1, "include at least 1 whatsNew item")
       .describe(
-        "Improvements in this version, rendered as a table. Each name and description is one line of Markdown: wrap code in backticks, like `z.email()`, and use no other formatting.",
+        "Improvements in this version, rendered as a table. Each name and description is one line of Markdown: wrap code in backticks, like `z.email()`. A description can also link plain words to a page. Use no other formatting.",
       ),
     breakingChanges: z
       .array(tableRow("breakingChanges"))

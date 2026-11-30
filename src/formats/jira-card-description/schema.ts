@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { prose } from "../../style.ts";
-import { allowMarkdown, visibleText } from "../../utils/inline-markdown.ts";
+import { allowMarkdown, visibleText, visibleTextMatches } from "../../utils/inline-markdown.ts";
 
 /** Every prose field allows links, so the readable links style can always ask for one. */
 const withLinks = (schema: z.ZodString, label: string) => allowMarkdown(schema, label, ["code", "link"]);
@@ -21,7 +21,7 @@ export const JiraCardDescriptionSchema = z
             (text) => visibleText(text).length <= 80,
             "summary must be at most 80 characters, not counting link URLs",
           )
-          .regex(/[^.]$/, "summary must not end with a period"),
+          .refine(visibleTextMatches(/[^.]$/), "summary must not end with a period"),
         "summary",
       ),
     ).describe(
@@ -48,8 +48,8 @@ export const JiraCardDescriptionSchema = z
           withLinks(
             z
               .string()
-              .regex(
-                /^Given .+, when .+, then .+\.$/,
+              .refine(
+                visibleTextMatches(/^Given .+, when .+, then .+\.$/),
                 "each acceptance criterion must follow `Given ..., when ..., then ....`",
               ),
             "each acceptance criterion",
@@ -58,9 +58,18 @@ export const JiraCardDescriptionSchema = z
       )
       .min(1, "include at least 1 acceptance criterion")
       .max(6, "include at most 6 acceptance criteria")
-      .describe("Testable outcomes in Given/When/Then form. Inline Markdown code and links are allowed."),
+      .describe(
+        "Testable outcomes, each following `Given ..., when ..., then ....`. Inline Markdown code and links are allowed.",
+      ),
     openQuestions: z
-      .array(prose(withLinks(z.string().endsWith("?", "each open question must end with `?`"), "each open question")))
+      .array(
+        prose(
+          withLinks(
+            z.string().refine(visibleTextMatches(/\?$/), "each open question must end with `?`"),
+            "each open question",
+          ),
+        ),
+      )
       .max(4, "include at most 4 open questions")
       .default([])
       .describe(
