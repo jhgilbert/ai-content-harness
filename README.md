@@ -64,11 +64,20 @@ For example, the [`readable-links` style](./src/styles/readable-links/ai-instruc
 
 ## Adding a format
 
-### Using Claude to add a format
+### Using AI to add a format
 
-I find it easiest to add a new file to `test/format-snapshots`, then ask Claude to revise it and make it pass.
+I find it easiest to add a new file to `test/format-snapshots`, then ask AI to revise it and make it pass.
 
-For example, I might
+For example, if I wanted a `greeting` format that said things like "Hello world" and "Hi universe", I might create the file `test/format-snapshots/greeting.txt` with the following contents:
+
+```
+{Hello} {world}
+
+1: greeting
+2: recipient
+```
+
+Then I would explain to AI that the brackets indicate a templated variable, and the numbered list represents the JSON keys I want to use for those templated variables (and this list could include more validation notes as needed). The final snapshot should not include the brackets or the list, this is just an intermediate file intended to guide the AI.
 
 ### Format definition details
 
