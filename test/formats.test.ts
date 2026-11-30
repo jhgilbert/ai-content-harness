@@ -10,9 +10,9 @@ import {
   linkedInPost,
   presidentDescription,
 } from "../src/formats/index.ts";
-import { cmuSyllableCountOverrides } from "../src/formats/haiku/cmu-syllable-count-overrides.ts";
+import { cmuSyllableCountOverrides } from "../src/formats/haiku/overrides/cmu-syllable-count.ts";
 import { example as haikuExample } from "../src/formats/haiku/example.ts";
-import { manualSyllableCountOverrides } from "../src/formats/haiku/manual-syllable-count-overrides.ts";
+import { manualSyllableCountOverrides } from "../src/formats/haiku/overrides/manual-syllable-count.ts";
 import { overrideKey } from "../src/formats/haiku/schema.ts";
 import { example } from "../src/formats/jira-card-description/example.ts";
 import { example as migrationExample } from "../src/formats/js-package-migration-guide/example.ts";

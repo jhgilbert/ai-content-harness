@@ -1,7 +1,7 @@
 import { syllable } from "syllable";
 import { z } from "zod";
-import { cmuSyllableCountOverrides } from "./cmu-syllable-count-overrides.ts";
-import { manualSyllableCountOverrides } from "./manual-syllable-count-overrides.ts";
+import { cmuSyllableCountOverrides } from "./overrides/cmu-syllable-count.ts";
+import { manualSyllableCountOverrides } from "./overrides/manual-syllable-count.ts";
 
 /** How many syllables a letter has when it's said on its own, as in an initialism. */
 const letterSyllables = (letter: string) => (letter === "W" ? 3 : 1);

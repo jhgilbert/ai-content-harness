@@ -2,9 +2,9 @@
 // testing the haiku script on 1,052 words picked by pattern (2026-11-29). Most
 // aren't in the CMU Pronouncing Dictionary, so `syllable` guesses them. A few,
 // like "cooperate", are, but `syllable` matches one of their other
-// pronunciations, like "coop-rate", so they have no CMU override. These win over
-// cmu-syllable-count-overrides.ts. Keys are lowercase, with straight
-// apostrophes, as the haiku looks words up.
+// pronunciations, like "coop-rate", so they have no CMU override. These win
+// over cmu-syllable-count.ts. Keys are lowercase, with straight apostrophes,
+// as the haiku looks words up.
 
 /** How many syllables each word has, for the words the automatic count gets wrong. Look words up with `Object.hasOwn()`, since keys like `constructor` are inherited too. */
 export const manualSyllableCountOverrides: Record<string, number> = {

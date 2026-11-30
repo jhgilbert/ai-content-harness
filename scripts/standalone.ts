@@ -129,9 +129,9 @@ function packageDir(moduleId: string): string | undefined {
  * data, plus the license of the data the package holds.
  */
 const GENERATED_DATA: Record<string, { packageName: string; dataLicense: string }> = {
-  "src/formats/haiku/cmu-syllable-count-overrides.ts": {
+  "src/formats/haiku/overrides/cmu-syllable-count.ts": {
     packageName: "cmu-pronouncing-dictionary",
-    dataLicense: "src/formats/haiku/cmudict-license.txt",
+    dataLicense: "src/formats/haiku/overrides/cmudict-license.txt",
   },
 };
 
