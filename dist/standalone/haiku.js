@@ -222,7 +222,7 @@ THE SOFTWARE.
 
 ---
 
-cmu-pronouncing-dictionary 3.0.0, as data in src/formats/haiku/syllable-count-overrides.ts
+cmu-pronouncing-dictionary 3.0.0, as data in src/formats/haiku/cmu-syllable-count-overrides.ts
 
 ISC License
 

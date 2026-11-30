@@ -1,6 +1,6 @@
 import { syllable } from "syllable";
 import { z } from "zod";
-import { syllableCountOverrides } from "./syllable-count-overrides.ts";
+import { cmuSyllableCountOverrides } from "./cmu-syllable-count-overrides.ts";
 
 /** How many syllables a letter has when it's said on its own, as in an initialism. */
 const letterSyllables = (letter: string) => (letter === "W" ? 3 : 1);
@@ -93,7 +93,7 @@ const wordSyllables = (word: string) => {
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/^\P{L}+|\P{L}+$/gu, "");
-  return Object.hasOwn(syllableCountOverrides, key) ? syllableCountOverrides[key]! : syllable(word);
+  return Object.hasOwn(cmuSyllableCountOverrides, key) ? cmuSyllableCountOverrides[key]! : syllable(word);
 };
 
 const tokenSyllables = (token: Token) => {

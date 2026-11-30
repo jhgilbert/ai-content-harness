@@ -25,7 +25,7 @@
     "cli": "node src/cli.ts",
     "versions:record": "node scripts/record-format-versions.ts",
     "prepublishOnly": "npm test && npm run build && npm run versions:record",
-    "syllables:generate": "node scripts/generate-syllable-count-overrides.ts"
+    "syllables:generate": "node scripts/generate-cmu-syllable-count-overrides.ts"
   },
   "keywords": [
     "zod",

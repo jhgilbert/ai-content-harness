@@ -102,7 +102,7 @@ Don't run Prettier on `test/format-snapshots/`. Snapshots must match the rendere
 
 The scripts in `dist/standalone/` are committed. After any change that affects a bundle, run `npm run build` and include the rebuilt scripts. `npm test` fails if a committed script is stale, or if a script exists for a format that's no longer registered.
 
-Each script ends with the license of every package bundled in it. Data generated from a package at build time, like the haiku's [`syllable-count-overrides.ts`](./src/formats/haiku/syllable-count-overrides.ts) from the CMU Pronouncing Dictionary, doesn't bundle the package, so list the generated file in `GENERATED_DATA` in `scripts/standalone.ts` to carry its licenses.
+Each script ends with the license of every package bundled in it. Data generated from a package at build time, like the haiku's [`cmu-syllable-count-overrides.ts`](./src/formats/haiku/cmu-syllable-count-overrides.ts) from the CMU Pronouncing Dictionary, doesn't bundle the package, so list the generated file in `GENERATED_DATA` in `scripts/standalone.ts` to carry its licenses.
 
 ## Versions
 
