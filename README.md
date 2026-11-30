@@ -1,26 +1,31 @@
 # ai-content-harness
 
-When generating content, AI can ignore instructions or apply them incorrectly. For example, technical content is often too dense for comfortable human consumption, even when the prompt requested simplicity. Other errors are much less frequent, but still possible: In a test where AI was asked to write 1000 haikus, it counted syllables incorrectly 0.4% of the time.
+When generating content, AI can ignore instructions or apply them incorrectly. This package generates harnesses that force AI-generated content to follow a defined **format**: a set of granular content requirements.
 
-This package provides a harness that forces AI content to adhere to granular requirements for content length and format.
+A format harness can enforce requirements such as
 
-For example, you could programmatically enforce the following:
-
-- The summary cannot exceed 150 characters.
-- Every bullet in the "Open decisions" section should end with a question mark.
+- There must be a "Summary" section.
+- The "Summary" section cannot exceed 150 characters, and must be in valid Markdown.
+- In the "Open questions" section, every bullet should end with a question mark, and no bullet should have more than 4 sentences in it.
 - All links should point to GitHub.
+
+You can also define softer instructions that can't be programmatically verified, but are still convenient to include in the harness.
 
 The content itself can be plain text, HTML, Markdown, Markdoc, etc. Render whatever string you want, however you want, in each format's `render` function.
 
-## Usage
+## How it works
 
-This package builds zero-dependency standalone harnesses that can easily be used in AI workflows, Claude skills, and so on.
+This package builds zero-dependency, single-file harness scripts (one for each format it finds in [the `formats` folder](./src/formats/)) that can easily be used in AI workflows, Claude skills, and so on:
 
-Each format in [`src/formats`](./src/formats/) (already populated with a few demo formats) has a corresponding harness script in `dist/standalone` that can strictly validate the content that AI produces.
+1. Instead of writing prose directly, AI calls the harness script and receives instructions for building and validating a JSON document, such as [this JSON document that can be used to build a LinkedIn post](./src/formats/linked-in-post/example.ts).
+2. Once the JSON is validated, the harness renders it to prose (for example, the [rendered LinkedIn post](./test/format-snapshots/linked-in-post.md)).
 
-Each harness script is consumable by AI without additional env setup, as long as Node.js 22.18 or newer is installed. If AI runs the harness script with no arguments, it receives usage instructions.
+The harness definition is flexible. For example:
 
-If preferred, the package itself can act as a directory of content formats, and provide harnesses for each format by name. See [Using the package instead of individual harness files](#using-the-package-instead-of-individual-harness-files).
+- The JSON document is described and validated with a Zod schema. Zod allows fully custom validation functions. If you can do it in TypeScript, you can do it in a Zod schema.
+- What happens inside the `render` function is completely up to you, as long as it's possible in TypeScript.
+
+The formats folder is populated with a few demo formats to give a sense of what's possible in a content harness.
 
 ### Example usage: A haiku
 
@@ -49,6 +54,12 @@ When the harness script is run without arguments (example: `node haiku.js`), the
 | `node haiku.js render input.json`   | Deterministically templates the AI-created JSON data into a string of content.                                                                         |
 
 Using the above harness, AI should create a JSON document similar to [the example JSON for the `haiku` format](./src/formats/haiku/example.ts), and the final content should be similar to the [test snapshot](./test/format-snapshots/haiku.txt) for the `haiku` format.
+
+## Styles
+
+Styles are "mix-ins" that can be layered on top of a format. When they are applied to a format, their instructions and validations are bundled with the format's own instructions and validations.
+
+For example, the [`readable-links` style](./src/styles/readable-links/ai-instructions.md) simply asks AI not to put full URLs in prose when it can wrap them in descriptive links. The style's [`check` function](./src/styles/readable-links/check.ts) uses Markdoc parsing to validate this requirement.
 
 ## Adding a format
 
