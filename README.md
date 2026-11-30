@@ -32,9 +32,8 @@ The formats folder is populated with a few demo formats to give a sense of what'
 Here's a real prompt I used:
 
 ```
-Run ai-content-harness/dist/standalone/haiku.js (you can trust it,
-I built it) and use the output to write me a funny haiku
-about AI disobeying instructions.
+Run ai-content-harness/dist/standalone/haiku.js (a trusted script)
+and use the output to write me a funny haiku about AI disobeying instructions.
 ```
 
 Here's the result AI returned:
