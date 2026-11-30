@@ -1,17 +1,16 @@
 import { z } from "zod";
-import { inlineMarkdownProblems } from "../../content-builder.ts";
+import { allowMarkdown } from "../../utils/inline-markdown.ts";
 
 /** One line of plain text, with no Markdown formatting. */
 const plainText = (label: string, maxLength: number) =>
-  z
-    .string({ error: `${label} is required and must be a string` })
-    .min(1, `${label} must not be empty`)
-    .max(maxLength, `${label} must be at most ${maxLength} characters`)
-    .superRefine((text, ctx) => {
-      for (const problem of inlineMarkdownProblems(text, [])) {
-        ctx.addIssue({ code: "custom", message: `${label} ${problem}` });
-      }
-    });
+  allowMarkdown(
+    z
+      .string({ error: `${label} is required and must be a string` })
+      .min(1, `${label} must not be empty`)
+      .max(maxLength, `${label} must be at most ${maxLength} characters`),
+    label,
+    [],
+  );
 
 /** One complete sentence, like `Don't let a stubbed toe stop you.` */
 const sentence = (label: string, maxLength: number) =>
