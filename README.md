@@ -11,21 +11,23 @@ A format harness can enforce requirements such as
 
 You can also define softer instructions that can't be programmatically verified, but are still convenient to include in the harness.
 
-The content itself can be plain text, HTML, Markdown, Markdoc, etc. Render whatever string you want, however you want, in each format's `render` function.
-
 ## How it works
 
-This package builds zero-dependency, single-file harness scripts (one for each format it finds in [the `formats` folder](./src/formats/)) that can easily be used in AI workflows, Claude skills, and so on:
+This package builds zero-dependency, single-file harness scripts (one for each format it finds in [the `formats` folder](./src/formats/)). These scripts can easily be added to AI workflows, Claude skills, and so on.
 
-1. Instead of writing prose directly, AI calls the harness script and receives instructions for building and validating a JSON document, such as [this JSON document that can be used to build a LinkedIn post](./src/formats/linked-in-post/example.ts).
-2. Once the JSON is validated, the harness renders it to prose (for example, the [rendered LinkedIn post](./test/format-snapshots/linked-in-post.md)).
+Content is created in three steps:
 
-The harness definition is flexible. For example:
+1. Instead of writing prose directly, AI calls the harness script and receives instructions for building a JSON document, such as [this JSON document that can be used to build a LinkedIn post](./src/formats/linked-in-post/example.ts).
+2. AI tests its JSON document in a validation loop until the validation passes.
+3. AI asks the harness to render the JSON document to prose (for example, the [rendered LinkedIn post](./test/format-snapshots/linked-in-post.md)).
 
-- The JSON document is described and validated with a Zod schema. Zod allows fully custom validation functions. If you can do it in TypeScript, you can do it in a Zod schema.
-- What happens inside the `render` function is completely up to you, as long as it's possible in TypeScript.
+The harness definition is flexible. If you can do it in TypeScript, you can do it in the content harness. For example:
 
-The formats folder is populated with a few demo formats to give a sense of what's possible in a content harness.
+- The content itself can be plain text, HTML, Markdown, Markdoc, etc.
+- The JSON document is described and validated with a Zod schema. Zod allows fully custom validation functions.
+- What happens inside the content-rendering function is completely up to you, as long as it's possible in TypeScript. Render any content string you want, however you want.
+
+The [formats folder](./src/formats/) is populated with a few demo formats to give a sense of what's possible in a content harness.
 
 ### Example usage: A haiku
 
