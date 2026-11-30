@@ -124,18 +124,45 @@ function packageDir(moduleId: string): string | undefined {
 }
 
 /**
- * A comment with the full license of each package in the bundle. MIT and ISC
- * require the notice to travel with every copy, and the scripts are meant to be
- * copied on their own. This project's MIT-0 license doesn't, so it's left out.
+ * Data generated from a package at build time, so the package itself isn't
+ * bundled, keyed by the generated file. Its license still travels with the
+ * data, plus the license of the data the package holds.
+ */
+const GENERATED_DATA: Record<string, { packageName: string; dataLicense: string }> = {
+  "src/formats/haiku/syllable-count-overrides.ts": {
+    packageName: "cmu-pronouncing-dictionary",
+    dataLicense: "src/formats/haiku/cmudict-license.txt",
+  },
+};
+
+/** The license of the package a generated file comes from, then the license of its data. */
+function generatedDataLicense(file: string): { title: string; license: string } {
+  const { packageName, dataLicense } = GENERATED_DATA[file]!;
+  const dir = resolve(root, "node_modules", packageName);
+  const { version } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  const data = readFileSync(resolve(root, dataLicense), "utf8").trim();
+  return {
+    title: `${packageName} ${version}, as data in ${file}`,
+    license: `${readLicense(dir)}\n\nThe data itself:\n\n${data}`,
+  };
+}
+
+/**
+ * A comment with the full license of each package in the bundle. MIT, ISC, and
+ * BSD require the notice to travel with every copy, and the scripts are meant
+ * to be copied on their own. This project's MIT-0 license doesn't, so it's left
+ * out.
  */
 function licenseNotice(moduleIds: string[]): string {
   const dirs = [...new Set(moduleIds.map(packageDir).filter((dir) => dir !== undefined))];
-  const packages = dirs
-    .map((dir) => {
+  const generated = Object.keys(GENERATED_DATA).filter((file) => moduleIds.includes(resolve(root, file)));
+  const packages = [
+    ...dirs.map((dir) => {
       const { name, version } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
       return { title: `${name} ${version}`, license: readLicense(dir) };
-    })
-    .sort((a, b) => a.title.localeCompare(b.title));
+    }),
+    ...generated.map(generatedDataLicense),
+  ].sort((a, b) => a.title.localeCompare(b.title));
   const sections = packages.map(({ title, license }) => `${title}\n\n${license}`);
   // A `*/` in a license would end the comment early.
   return `\n/*\nLicenses\n\n${sections.join("\n\n---\n\n").replaceAll("*/", "* /")}\n*/\n`;

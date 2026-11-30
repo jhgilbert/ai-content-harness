@@ -150,6 +150,13 @@ it("commits no scripts for formats that no longer exist", () => {
   expect(readdirSync(standaloneDir).sort()).toEqual(formats.map(standaloneFileName).sort());
 });
 
+it("includes the license of data generated from a package, which isn't bundled itself", () => {
+  const code = bundles.get("haiku")!;
+  expect(code).toContain("cmu-pronouncing-dictionary 3.0.0, as data in src/formats/haiku/syllable-count-overrides.ts");
+  expect(code).toContain(licenseText("node_modules/cmu-pronouncing-dictionary"));
+  expect(code).toContain(readFileSync("src/formats/haiku/cmudict-license.txt", "utf8").trim());
+});
+
 it("falls back to package.json for a bundled package with no license file", () => {
   expect(bundles.get("haiku")).toContain(
     "normalize-strings 1.1.1\n\nLicense: MIT, as stated in its package.json. The package includes no license file.\nAuthor: Pablo Terradillos <tehsis@gmail.com>\nRepository: https://github.com/tehsis/normalize",

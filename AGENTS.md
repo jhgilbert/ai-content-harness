@@ -9,6 +9,7 @@ npm test                 # vitest
 npm run typecheck
 npm run build            # clears and emits dist/, including dist/standalone/
 npm run versions:record  # mark the current format versions as released
+npm run syllables:generate  # regenerate the haiku's syllable count overrides
 npm run cli -- list      # run the CLI from source (Node >= 22.18)
 npx prettier --check .   # formatting
 ```
@@ -100,6 +101,8 @@ Don't run Prettier on `test/format-snapshots/`. Snapshots must match the rendere
 `npm run build` bundles each format into `dist/standalone/<name>.js`. Each file has no dependencies and runs with Node 22.18 or newer. The file name never includes the version, so links to it don't break. The version is on the `// Version:` line of the comment at the top, which `standaloneUsage()` in `src/standalone.ts` generates.
 
 The scripts in `dist/standalone/` are committed. After any change that affects a bundle, run `npm run build` and include the rebuilt scripts. `npm test` fails if a committed script is stale, or if a script exists for a format that's no longer registered.
+
+Each script ends with the license of every package bundled in it. Data generated from a package at build time, like the haiku's [`syllable-count-overrides.ts`](./src/formats/haiku/syllable-count-overrides.ts) from the CMU Pronouncing Dictionary, doesn't bundle the package, so list the generated file in `GENERATED_DATA` in `scripts/standalone.ts` to carry its licenses.
 
 ## Versions
 

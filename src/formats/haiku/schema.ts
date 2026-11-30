@@ -1,5 +1,6 @@
 import { syllable } from "syllable";
 import { z } from "zod";
+import { syllableCountOverrides } from "./syllable-count-overrides.ts";
 
 /** How many syllables a letter has when it's said on its own, as in an initialism. */
 const letterSyllables = (letter: string) => (letter === "W" ? 3 : 1);
@@ -83,8 +84,20 @@ type Token = z.output<typeof TokenSchema>;
 const tokenText = (token: Token) =>
   typeof token === "string" ? token : "initialism" in token ? token.initialism : token.word;
 
+/**
+ * The dictionary's count for a word with punctuation attached, like `Proud,`,
+ * or `syllable`'s guess if it isn't one of the words `syllable` miscounts.
+ */
+const wordSyllables = (word: string) => {
+  const key = word
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/^\P{L}+|\P{L}+$/gu, "");
+  return Object.hasOwn(syllableCountOverrides, key) ? syllableCountOverrides[key]! : syllable(word);
+};
+
 const tokenSyllables = (token: Token) => {
-  if (typeof token === "string") return syllable(token);
+  if (typeof token === "string") return wordSyllables(token);
   if ("initialism" in token) {
     return [...token.initialism.replace(/[^A-Z]/g, "")].reduce((sum, letter) => sum + letterSyllables(letter), 0);
   }
@@ -120,7 +133,7 @@ const line = (label: string, syllables: number) =>
       }
     })
     .describe(
-      `A line of exactly ${syllables} syllables, as an array of words, which are joined with spaces. Syllables are counted automatically, word by word, so prefer words with an unambiguous count.`,
+      `A line of exactly ${syllables} syllables, as an array of words, which are joined with spaces. Syllables are counted automatically, word by word.`,
     );
 
 export const HaikuSchema = z

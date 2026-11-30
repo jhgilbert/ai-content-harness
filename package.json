@@ -24,7 +24,8 @@
     "test": "vitest run",
     "cli": "node src/cli.ts",
     "versions:record": "node scripts/record-format-versions.ts",
-    "prepublishOnly": "npm test && npm run build && npm run versions:record"
+    "prepublishOnly": "npm test && npm run build && npm run versions:record",
+    "syllables:generate": "node scripts/generate-syllable-count-overrides.ts"
   },
   "keywords": [
     "zod",
@@ -46,6 +47,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/semver": "^7.8.0",
+    "cmu-pronouncing-dictionary": "^3.0.0",
     "rolldown": "1.2.19",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

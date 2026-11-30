@@ -67,6 +67,19 @@ describe("haiku", () => {
   });
 
   it.each([
+    ["proud", 1],
+    ["cocoa", 2],
+    ["area", 3],
+    ["Proud,", 1],
+    ["“cocoa”", 2],
+    // Inherited from Object.prototype, so it must not be read as an override.
+    ["constructor", 3],
+  ])("counts %j as %i syllables, as the dictionary says it", (word, count) => {
+    const result = validate({ firstLine: [word] });
+    expect(result.success === false && result.issues[0]!.message).toContain(`Counted as: ${word} (${count})`);
+  });
+
+  it.each([
     [["FBI"], 3],
     [["W"], 3],
     [["WWW"], 9],
