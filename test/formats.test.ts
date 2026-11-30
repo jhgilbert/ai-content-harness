@@ -1,3 +1,4 @@
+import { syllable } from "syllable";
 import { describe, expect, it } from "vitest";
 import type { OutputType } from "../src/define-format.ts";
 import {
@@ -9,7 +10,10 @@ import {
   linkedInPost,
   presidentDescription,
 } from "../src/formats/index.ts";
+import { cmuSyllableCountOverrides } from "../src/formats/haiku/cmu-syllable-count-overrides.ts";
 import { example as haikuExample } from "../src/formats/haiku/example.ts";
+import { manualSyllableCountOverrides } from "../src/formats/haiku/manual-syllable-count-overrides.ts";
+import { overrideKey } from "../src/formats/haiku/schema.ts";
 import { example } from "../src/formats/jira-card-description/example.ts";
 import { example as migrationExample } from "../src/formats/js-package-migration-guide/example.ts";
 import { example as linkedInExample } from "../src/formats/linked-in-post/example.ts";
@@ -78,6 +82,23 @@ describe("haiku", () => {
     const result = validate({ firstLine: [word] });
     expect(result.success === false && result.issues[0]!.message).toContain(`Counted as: ${word} (${count})`);
   });
+
+  it.each(Object.entries(manualSyllableCountOverrides))("counts %j as %i syllables, as set by hand", (word, count) => {
+    // The 7-syllable line, so no single word fits it and the count is always shown.
+    const result = validate({ secondLine: [word] });
+    expect(result.success === false && result.issues[0]!.message).toContain(`Counted as: ${word} (${count})`);
+  });
+
+  it.each(Object.entries(manualSyllableCountOverrides))(
+    "has a manual override for %j only because the automatic count isn't %i",
+    (word, count) => {
+      expect(overrideKey(word), "keys are looked up in lowercase, without punctuation around them").toBe(word);
+      const automatic = Object.hasOwn(cmuSyllableCountOverrides, word)
+        ? cmuSyllableCountOverrides[word]
+        : syllable(word);
+      expect(automatic, "the CMU overrides or syllable already count it right, so remove it").not.toBe(count);
+    },
+  );
 
   it.each([
     [["FBI"], 3],

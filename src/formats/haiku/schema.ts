@@ -1,6 +1,7 @@
 import { syllable } from "syllable";
 import { z } from "zod";
 import { cmuSyllableCountOverrides } from "./cmu-syllable-count-overrides.ts";
+import { manualSyllableCountOverrides } from "./manual-syllable-count-overrides.ts";
 
 /** How many syllables a letter has when it's said on its own, as in an initialism. */
 const letterSyllables = (letter: string) => (letter === "W" ? 3 : 1);
@@ -84,16 +85,23 @@ type Token = z.output<typeof TokenSchema>;
 const tokenText = (token: Token) =>
   typeof token === "string" ? token : "initialism" in token ? token.initialism : token.word;
 
-/**
- * The dictionary's count for a word with punctuation attached, like `Proud,`,
- * or `syllable`'s guess if it isn't one of the words `syllable` miscounts.
- */
-const wordSyllables = (word: string) => {
-  const key = word
+/** The words `syllable` miscounts, with the manual fixes winning over the dictionary's counts. */
+const syllableCountOverrides = { ...cmuSyllableCountOverrides, ...manualSyllableCountOverrides };
+
+/** A word with punctuation attached, like `Proud,`, as the overrides key it: `proud`. */
+export const overrideKey = (word: string) =>
+  word
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/^\P{L}+|\P{L}+$/gu, "");
-  return Object.hasOwn(cmuSyllableCountOverrides, key) ? cmuSyllableCountOverrides[key]! : syllable(word);
+
+/**
+ * The overridden count for a word with punctuation attached, or `syllable`'s
+ * guess if it isn't one of the words `syllable` miscounts.
+ */
+const wordSyllables = (word: string) => {
+  const key = overrideKey(word);
+  return Object.hasOwn(syllableCountOverrides, key) ? syllableCountOverrides[key]! : syllable(word);
 };
 
 const tokenSyllables = (token: Token) => {
